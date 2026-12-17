@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exchange</title>
+<meta name="theme-color" content="#1240e0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1020,#e8ecfa);--mut:light-dark(#5a6378,#98a2bd);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dcf2,#252d48);--co:#1240e0;--coi:light-dark(#1240e0,#7d9bff);--or:light-dark(#c2500a,#f08a3c);--gr:light-dark(#0f7a4a,#4fd39a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.code{font-family:"Space Grotesk",system-ui,sans-serif}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);padding:0 14px;font-weight:600}
+button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coi);outline-offset:2px}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.go{background:var(--co);color:#fff;border-color:var(--co)}
+.msg{font-size:14px;min-height:20px;color:var(--gr)}.msg.bad{color:var(--or)}
+label{display:grid;gap:6px;font-weight:600;font-size:14px}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#vLogin{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--co)}
+.card{background:var(--bg);border-radius:18px;padding:24px;width:min(100%,400px);display:grid;gap:14px}
+.card h1{margin:0;font-size:30px;line-height:1.1}
+.card p{margin:0;color:var(--mut);font-size:14px}
+.link{background:none;border:0;color:var(--coi);padding:0;min-height:32px;font-weight:600;justify-self:start}
+</style>
+<div id="vLogin" hidden>
+<form class="card" id="loginForm">
+<h1>Exchange</h1>
+<p>Sign in to your shop</p>
+<label>Email<input id="lEmail" type="email" autocomplete="username" required></label>
+<label>Password<input id="lPass" type="password" autocomplete="current-password" required></label>
+<button class="go" type="submit" id="lBtn">Sign in</button>
+<button class="link" type="button" id="lForgot">Forgot password?</button>
+<div class="msg bad" id="lMsg" role="status"></div>
+</form>
+</div>
+
+<div id="vNote" hidden style="min-height:100vh;display:grid;place-items:center;padding:24px">
+<div class="card"><h1 id="nTitle"></h1><p id="nText"></p><button id="nOut">Sign out</button></div>
+</div>
+
+<style>
+header{background:var(--co);color:#fff;padding:16px 0 0}
+.htop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+header h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.05}
+header p{margin:4px 0 12px;opacity:.85;font-size:14px}
+.out{background:transparent;border-color:#ffffff66;color:#fff;font-size:14px;min-height:38px}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{background:transparent;border:0;color:#fff;opacity:.8;border-radius:10px 10px 0 0;padding:0 11px;flex:none;font-size:15px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+footer{color:var(--mut);font-size:13px;text-align:center;padding:24px 0}
+</style>
+<div id="vApp" hidden>
+<header><div class="wrap">
+<div class="htop"><div><h1 id="shopName">Shop</h1><p id="who"></p></div><button class="out" id="bOut">Sign out</button></div>
+<nav role="tablist" id="nav"></nav>
+</div></header>
+
+<style>
+section{padding:16px 0 32px}
+.daybar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.daybar input,.daybar select{width:auto}
+.daybar h2{margin:0;font-size:22px;flex:1 1 10em}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.kpi{background:var(--zone);border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.kpi .num{font-size:clamp(22px,5vw,32px);font-weight:700;line-height:1.1;margin-top:4px}
+.kpi.main{background:var(--co);color:#fff}.kpi.main b{color:#dfe6ff}
+h3{font-size:18px;margin:26px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-weight:600;font-size:13px;color:var(--mut);padding:8px 6px;border-bottom:2px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.r{text-align:end;font-variant-numeric:tabular-nums}
+.code{font-weight:700}
+.in{color:var(--gr)}.outc{color:var(--or)}
+.empty{color:var(--mut);padding:18px;background:var(--zone);border-radius:12px;text-align:center}
+.del{min-height:36px;padding:0 10px;font-size:14px;color:var(--or)}
+.bar{height:8px;border-radius:4px;background:var(--coi)}
+.brow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+<section id="p-today" hidden><div class="wrap">
+<div class="daybar"><h2 id="dTitle">Today</h2><input type="date" id="dDay" aria-label="Day"></div>
+<div class="kpis" id="dKpis"></div>
+<h3>By currency</h3><div class="scroll" id="dCur"></div>
+<h3>Every exchange</h3><div class="scroll" id="dList"></div>
+</div></section>
+
+<style>
+.form{max-width:560px;display:grid;gap:14px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button[aria-pressed=true]{background:var(--co);color:#fff;border-color:var(--co)}
+.rt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rtile{border:2px solid var(--line);border-radius:12px;padding:10px 12px;display:grid}
+.rtile b{font-size:13px;color:var(--mut);font-weight:600}
+.rtile .num{font-size:24px;font-weight:700}
+.rtile small{font-size:12px;color:var(--coi);font-weight:600}
+.rtile.on{border-color:var(--co);background:var(--zone)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.three input[readonly]{background:var(--zone);font-weight:700}
+.calc{background:var(--zone);border-radius:14px;padding:16px}
+.calc .num{font-size:30px;font-weight:700}
+.big{font-size:17px;min-height:52px}
+</style>
+<section id="p-add" hidden><div class="wrap">
+<form class="form" id="aForm">
+<div class="seg" role="group" aria-label="Type">
+<button type="button" id="tySell" aria-pressed="true">Customer buys</button>
+<button type="button" id="tyBuy" aria-pressed="false">Customer sells</button>
+</div>
+<label>Currency<select id="aCur"></select></label>
+<div class="rt">
+<div class="rtile" id="rtBuy"><b>Buying rate</b><span class="num" id="rvBuy">–</span><small id="rbBuy"></small></div>
+<div class="rtile" id="rtSell"><b>Selling rate</b><span class="num" id="rvSell">–</span><small id="rbSell"></small></div>
+</div>
+<div class="seg" role="group" aria-label="Enter by">
+<button type="button" id="mFx" aria-pressed="true">Foreign amount</button>
+<button type="button" id="mMvr" aria-pressed="false">MVR amount</button>
+</div>
+<div class="three">
+<label><span id="amtLbl">Amount (USD)</span><input id="aAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+<label>Rate<input id="aRate" type="number" inputmode="decimal" min="0" step="any"></label>
+<label>Total (MVR)<input id="aMvr" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" readonly></label>
+</div>
+<div class="calc"><div id="cLbl">Customer pays</div><div class="num" id="cVal">MVR 0.00</div></div>
+<button type="submit" class="go big" id="aBtn">Save exchange</button>
+<div class="msg" id="aMsg" role="status"></div>
+</form>
+</div></section>
+
+<style>
+.rrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rrow.h{font-size:13px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line)}
+.rrow small{display:block;color:var(--mut);font-size:13px}
+.bml{display:block;font-size:13px;color:var(--coi);font-weight:600;margin-top:3px}
+.rtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.rtop p{margin:0;color:var(--mut);font-size:14px}
+.bmlh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--zone);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.bmlh b{font-family:"Space Grotesk";color:var(--coi)}
+details{margin-top:26px;background:var(--zone);border-radius:14px;padding:12px 14px}
+summary{font-weight:600;cursor:pointer;min-height:32px}
+</style>
+<section id="p-rates" hidden><div class="wrap">
+<div class="bmlh"><span>Bank of Maldives rates</span><b id="bmlDate">not added yet</b></div>
+<div class="rtop"><p id="rUpd"></p><button id="rSave" class="go">Save rates</button></div>
+<div id="rList"></div>
+<details><summary>Update Bank of Maldives rates</summary>
+<label style="margin:10px 0">Date of BML rates<input type="date" id="bDay"></label>
+<div id="bList"></div>
+<button id="bSave" class="go" style="margin-top:12px;width:100%">Save BML rates</button>
+<div class="msg" id="bMsg" role="status"></div>
+</details>
+</div></section>
+
+<section id="p-reports" hidden><div class="wrap">
+<div class="daybar"><h2 id="pTitle">Reports</h2>
+<select id="pKind" aria-label="Period"><option value="m">Month</option><option value="y">Year</option></select>
+<input type="month" id="pMonth" aria-label="Month"><select id="pYear" aria-label="Year" hidden></select>
+<button class="go" id="pShow">Show</button></div>
+<div id="pBody"><div class="empty">Pick a month or year.</div></div>
+</div></section>
+
+<style>
+.team{display:grid;gap:8px;margin-bottom:24px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--zone);border-radius:12px;padding:10px 12px;flex-wrap:wrap}
+.trow b{display:block}.trow small{color:var(--mut)}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap}
+.tbtns button{min-height:38px;font-size:14px}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--co);color:#fff;margin-inline-start:6px}
+.pill.off{background:var(--or)}
+</style>
+<section id="p-team" hidden><div class="wrap">
+<div class="team" id="tList"></div>
+<form class="form" id="tForm">
+<h3 style="margin:0">Add staff</h3>
+<label>Name<input id="tName" required></label>
+<label>Email<input id="tEmail" type="email" required></label>
+<label>Temporary password<input id="tPass" type="text" minlength="6" required></label>
+<button class="go" type="submit" id="tBtn">Add staff</button>
+<div class="msg" id="tMsg" role="status"></div>
+</form>
+</div></section>
+
+<section id="p-admin" hidden><div class="wrap">
+<div class="kpis" id="adKpis"></div>
+<h3>Shops</h3>
+<div class="team" id="adList"></div>
+<form class="form" id="adForm">
+<h3 style="margin:0">Add shop</h3>
+<label>Shop name<input id="adShop" required></label>
+<label>Owner name<input id="adOwner" required></label>
+<label>Owner email<input id="adEmail" type="email" required></label>
+<label>Temporary password<input id="adPass" type="text" minlength="6" required></label>
+<button class="go" type="submit" id="adBtn">Add shop</button>
+<div class="msg" id="adMsg" role="status"></div>
+</form>
+</div></section>
+
+<footer>by Tech Rise</footer>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
