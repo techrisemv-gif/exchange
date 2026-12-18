@@ -113,8 +113,8 @@ function fillBml(){
 $("rSave").addEventListener("click", async () => {
   $("rSave").disabled = true; let n = 0;
   try {
-    for (const [c] of CUR) { const b = num("rb-" + c), s = num("rs-" + c), o = rates[c] || {};
-      if (b !== (o.buy ?? null) || s !== (o.sell ?? null)) { await setDoc(doc(db, "shops", shopId, "rates", c), {buy:b, sell:s, ts:Date.now()}); n++; } }
+    const todo = CUR.map(([c]) => [c, num("rb-" + c), num("rs-" + c)]).filter(([c, b, s]) => { const o = rates[c] || {}; return b !== (o.buy ?? null) || s !== (o.sell ?? null); });
+    for (const [c, b, s] of todo) { await setDoc(doc(db, "shops", shopId, "rates", c), {buy:b, sell:s, ts:Date.now()}); n++; }
     $("rUpd").textContent = n ? "Saved " + n + " rate" + (n > 1 ? "s" : "") : "No changes";
   } catch { $("rUpd").textContent = "Could not save the rates."; }
   $("rSave").disabled = false;
@@ -129,17 +129,19 @@ function fillFromPaste(){
     if (nums.length < 2) return;
     $("xb-" + code).value = nums[0]; $("xs-" + code).value = nums[1]; found.push(code);
   });
-  say("bPasteMsg", found.length ? "Filled " + found.length + " currencies. Check them, then press Save BML rates." : "No rates found in the pasted text.", !found.length);
+  if (!found.length) { say("bPasteMsg", "No rates found in the pasted text.", true); return; }
+  say("bPasteMsg", "Found " + found.length + " currencies. Saving…");
+  $("bSave").click();
 }
 $("bPaste").addEventListener("input", fillFromPaste);
 
 $("bSave").addEventListener("click", async () => {
   $("bSave").disabled = true;
   try {
-    for (const [c] of CUR) { const b = num("xb-" + c), s = num("xs-" + c), o = bml[c] || {};
-      if (b !== (o.buy ?? null) || s !== (o.sell ?? null)) await setDoc(doc(db, "shops", shopId, "bml", c), {buy:b, sell:s}); }
+    const todo = CUR.map(([c]) => [c, num("xb-" + c), num("xs-" + c)]).filter(([c, b, s]) => { const o = bml[c] || {}; return b !== (o.buy ?? null) || s !== (o.sell ?? null); });
+    for (const [c, b, s] of todo) await setDoc(doc(db, "shops", shopId, "bml", c), {buy:b, sell:s});
     await updateDoc(doc(db, "shops", shopId), {bmlDate: $("bDay").value || today()});
-    say("bMsg", "BML rates saved");
+    say("bMsg", "BML rates saved"); say("bPasteMsg", ""); $("bPaste").value = "";
   } catch { say("bMsg", "Could not save the BML rates.", true); }
   $("bSave").disabled = false;
 });
