@@ -82,7 +82,7 @@ function startShop(){
     : [["add","Exchange"],["today","Today"]]);
   unsubs.push(onSnapshot(collection(db, "shops", shopId, "rates"), s => { rates = {}; s.docs.forEach(d => rates[d.id] = d.data()); fillRates(); }));
   unsubs.push(onSnapshot(collection(db, "shops", shopId, "bml"), s => { bml = {}; s.docs.forEach(d => bml[d.id] = d.data()); fillBml(); }));
-  if (role === "owner") watchTeam();
+  if (role === "owner") { watchTeam(); $("cashBox").hidden = false; $("aProfRow").hidden = false; }
   watchDay();
 }
 
@@ -156,12 +156,12 @@ function setMode(m){ mode = m; $("mFx").setAttribute("aria-pressed", m === "fx")
 $("tySell").addEventListener("click", () => setType("sell")); $("tyBuy").addEventListener("click", () => setType("buy"));
 $("mFx").addEventListener("click", () => setMode("fx")); $("mMvr").addEventListener("click", () => setMode("mvr"));
 function setRate(){
-  const c = $("aCur").value, r = rates[c] || {}, b = bml[c] || {};
+  const c = $("aCur").value, r = rates[c] || {};
   $("rvBuy").textContent = r.buy != null ? fx(r.buy) : "–"; $("rvSell").textContent = r.sell != null ? fx(r.sell) : "–";
-  $("rbBuy").textContent = b.buy != null ? "BML " + fx(b.buy) : ""; $("rbSell").textContent = b.sell != null ? "BML " + fx(b.sell) : "";
   $("rtBuy").classList.toggle("on", type === "buy"); $("rtSell").classList.toggle("on", type === "sell");
   $("amtLbl").textContent = "Amount (" + c + ")";
-  $("aRate").value = (type === "sell" ? r.sell : r.buy) ?? ""; calc();
+  $("aRate").value = (type === "sell" ? r.sell : r.buy) ?? "";
+  keep($("aCost"), (bml[c] || {}).sell); calc();
 }
 function calc(){
   const r = parseFloat($("aRate").value) || 0, c = $("aCur").value; let a, m;
@@ -169,18 +169,26 @@ function calc(){
   else { m = parseFloat($("aMvr").value) || 0; a = r ? Math.round(m / r * 100) / 100 : 0; $("aAmt").value = m && r ? a.toFixed(2) : ""; }
   if (type === "sell") { $("cLbl").textContent = "Customer pays MVR " + m2(m) + " and gets"; $("cVal").textContent = c + " " + m2(a); }
   else { $("cLbl").textContent = "Customer gives " + c + " " + m2(a) + " and gets"; $("cVal").textContent = "MVR " + m2(m); }
-  return { a, m, r };
+  let w = "";
+  if (cash && $("dDay").value === today() && a > 0) {
+    const { h } = holdings();
+    if (type === "sell" && a > h[c]) w = "Only " + c + " " + fx(Math.max(0, h[c])) + " in hand";
+    if (type === "buy" && m > h.MVR) w = "Only MVR " + m2(Math.max(0, h.MVR)) + " in hand";
+  }
+  $("aWarn").textContent = w;
+  const cost = parseFloat($("aCost").value) || 0;
+  const p = cost && a ? Math.round(a * (type === "sell" ? r - cost : cost - r) * 100) / 100 : 0;
+  $("aProf").textContent = (p < 0 ? "−" : "") + "MVR " + m2(Math.abs(p)); $("aProf").className = "num " + (p < 0 ? "outc" : "in");
+  return { a, m, r, cost, p };
 }
 $("aCur").addEventListener("change", setRate);
-["aAmt","aRate","aMvr"].forEach(i => $(i).addEventListener("input", calc));
+["aAmt","aRate","aMvr","aCost"].forEach(i => $(i).addEventListener("input", calc));
 $("aForm").addEventListener("submit", async e => {
-  e.preventDefault(); const { a, m, r } = calc(), cur = $("aCur").value;
+  e.preventDefault(); const { a, m, r, cost, p: profit } = calc(), cur = $("aCur").value;
   if (!(a > 0) || !(r > 0)) { say("aMsg", "Enter an amount and a rate.", true); return; }
-  const base = rates[cur] || {};
-  const profit = type === "sell" && base.buy ? Math.round(a * (r - base.buy) * 100) / 100 : 0;
   $("aBtn").disabled = true;
   try {
-    await addDoc(collection(db, "shops", shopId, "tx"), {date: today(), ts: Date.now(), type, cur, amt: a, rate: r, mvr: m, profit, by: me.uid, byName: me.name || ""});
+    await addDoc(collection(db, "shops", shopId, "tx"), {date: today(), ts: Date.now(), type, cur, amt: a, rate: r, cost: cost || null, mvr: m, profit, by: me.uid, byName: me.name || ""});
     say("aMsg", "Saved: " + (type === "sell" ? "sold " : "bought ") + fx(a) + " " + cur + " for MVR " + m2(m));
     $("aAmt").value = ""; $("aMvr").value = ""; setRate();
   } catch { say("aMsg", "Could not save. Check the internet and try again.", true); }
@@ -209,11 +217,42 @@ function curTable(t){
     return `<tr><td class="code">${c}</td><td class="r">${fx(b.bought)}</td><td class="r">${fx(b.sold)}</td><td class="r in">${m2(b.mi)}</td><td class="r outc">${m2(b.mo)}</td>${role === "owner" ? `<td class="r">${m2(b.pr)}</td>` : ""}</tr>`; }).join("")}</tbody></table>`;
 }
 
+/* cash in hand: opening cash for the day, moved by every exchange */
+const CASHCUR = ["MVR", ...CUR.map(c => c[0])];
+function holdings(){
+  const open = (cash && cash.open) || {}, h = {}, inn = {}, out = {};
+  CASHCUR.forEach(k => { h[k] = +open[k] || 0; inn[k] = 0; out[k] = 0; });
+  txs.forEach(x => {
+    if (x.type === "sell") { out[x.cur] += x.amt; inn.MVR += x.mvr; } else { inn[x.cur] += x.amt; out.MVR += x.mvr; }
+  });
+  CASHCUR.forEach(k => { h[k] += inn[k] - out[k]; });
+  return { open, h, inn, out };
+}
+function renderCash(){
+  if (!cash) { $("dCash").innerHTML = '<div class="empty">Opening cash not set for this day.</div>'; return; }
+  const { open, h, inn, out } = holdings();
+  const keys = CASHCUR.filter(k => open[k] || inn[k] || out[k]);
+  const f = k => k === "MVR" ? m2 : fx;
+  $("dCash").innerHTML = `<table><thead><tr><th>Currency</th><th class="r">Opening</th><th class="r">In</th><th class="r">Out</th><th class="r">Now</th></tr></thead><tbody>${keys.map(k =>
+    `<tr><td class="code">${k}</td><td class="r">${f(k)(+open[k] || 0)}</td><td class="r in">${f(k)(inn[k])}</td><td class="r outc">${f(k)(out[k])}</td><td class="r code${h[k] < 0 ? " outc" : ""}">${h[k] < 0 ? "−" : ""}${f(k)(Math.abs(h[k]))}</td></tr>`).join("")}</tbody></table>`;
+}
+$("cList").innerHTML = CASHCUR.map(k => `<label>${k}<input id="c-${k}" type="number" inputmode="decimal" step="any" min="0"></label>`).join("");
+function fillCash(){ const o = (cash && cash.open) || {}; CASHCUR.forEach(k => keep($("c-" + k), o[k])); }
+$("cSave").addEventListener("click", async () => {
+  const open = {}; CASHCUR.forEach(k => { const v = num("c-" + k); if (v) open[k] = v; });
+  $("cSave").disabled = true;
+  try { await setDoc(doc(db, "shops", shopId, "cash", $("dDay").value), {open, ts: Date.now()}); say("cMsg", "Opening cash saved"); }
+  catch { say("cMsg", "Could not save the opening cash.", true); }
+  $("cSave").disabled = false;
+});
+
 /* today */
 $("dDay").value = today(); $("dDay").max = today();
 $("dDay").addEventListener("change", watchDay);
+let cash = null, unsubCash = null;
 function watchDay(){
-  if (unsubDay) unsubDay(); txs = []; renderDay();
+  if (unsubDay) unsubDay(); if (unsubCash) unsubCash(); txs = []; cash = null; renderDay();
+  unsubCash = onSnapshot(doc(db, "shops", shopId, "cash", $("dDay").value), s => { cash = s.exists() ? s.data() : null; fillCash(); renderDay(); }, () => {});
   unsubDay = onSnapshot(query(collection(db, "shops", shopId, "tx"), where("date", "==", $("dDay").value)),
     s => { txs = s.docs.map(d => ({id: d.id, ...d.data()})); renderDay(); },
     () => { $("dList").innerHTML = '<div class="empty">Could not load exchanges.</div>'; });
@@ -221,10 +260,10 @@ function watchDay(){
 function renderDay(){
   const d = $("dDay").value;
   $("dTitle").textContent = d === today() ? "Today" : new Date(d + "T00:00").toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"long", year:"numeric"});
-  const t = sum(txs); $("dKpis").innerHTML = kpis(t); $("dCur").innerHTML = curTable(t);
+  const t = sum(txs); $("dKpis").innerHTML = kpis(t); $("dCur").innerHTML = curTable(t); renderCash(); calc();
   const list = [...txs].sort((a, b) => b.ts - a.ts);
-  $("dList").innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Type</th><th class="r">Amount</th><th class="r">Rate</th><th class="r">MVR</th><th>By</th>${role === "owner" ? "<th></th>" : ""}</tr></thead><tbody>${list.map(x =>
-    `<tr><td>${new Date(x.ts).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}</td><td>${x.type === "sell" ? "Sold" : "Bought"}</td><td class="r"><span class="code">${esc(x.cur)}</span> ${fx(x.amt)}</td><td class="r">${fx(x.rate)}</td><td class="r ${x.type === "sell" ? "in" : "outc"}">${x.type === "sell" ? "+" : "−"}${m2(x.mvr)}</td><td>${esc(x.byName)}</td>${role === "owner" ? `<td><button class="del" data-id="${esc(x.id)}">Delete</button></td>` : ""}</tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing recorded.</div>';
+  $("dList").innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Type</th><th class="r">Amount</th><th class="r">Rate</th><th class="r">MVR</th>${role === "owner" ? '<th class="r">Profit</th>' : ""}<th>By</th>${role === "owner" ? "<th></th>" : ""}</tr></thead><tbody>${list.map(x =>
+    `<tr><td>${new Date(x.ts).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}</td><td>${x.type === "sell" ? "Sold" : "Bought"}</td><td class="r"><span class="code">${esc(x.cur)}</span> ${fx(x.amt)}</td><td class="r">${fx(x.rate)}</td><td class="r ${x.type === "sell" ? "in" : "outc"}">${x.type === "sell" ? "+" : "−"}${m2(x.mvr)}</td>${role === "owner" ? `<td class="r ${(x.profit || 0) < 0 ? "outc" : ""}">${m2(x.profit || 0)}</td>` : ""}<td>${esc(x.byName)}</td>${role === "owner" ? `<td><button class="del" data-id="${esc(x.id)}">Delete</button></td>` : ""}</tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing recorded.</div>';
 }
 $("dList").addEventListener("click", async e => {
   const b = e.target.closest(".del"); if (!b) return;

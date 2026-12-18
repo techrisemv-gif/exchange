@@ -99,6 +99,12 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 <section id="p-today" hidden><div class="wrap">
 <div class="daybar"><h2 id="dTitle">Today</h2><input type="date" id="dDay" aria-label="Day"></div>
 <div class="kpis" id="dKpis"></div>
+<h3>Cash in hand</h3><div class="scroll" id="dCash"></div>
+<details id="cashBox" hidden><summary>Set opening cash</summary>
+<div class="cgrid" id="cList"></div>
+<button id="cSave" class="go" style="margin-top:12px;width:100%">Save opening cash</button>
+<div class="msg" id="cMsg" role="status"></div>
+</details>
 <h3>By currency</h3><div class="scroll" id="dCur"></div>
 <h3>Every exchange</h3><div class="scroll" id="dList"></div>
 </div></section>
@@ -118,6 +124,11 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .calc{background:var(--zone);border-radius:14px;padding:16px}
 .calc .num{font-size:30px;font-weight:700}
 .big{font-size:17px;min-height:52px}
+.prow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.pbox{border:2px solid var(--line);border-radius:12px;padding:8px 12px;display:grid}.pbox b{font-size:13px;color:var(--mut)}.pbox .num{font-size:22px;font-weight:700}
+.warn{color:var(--or);font-weight:600;font-size:15px;min-height:0}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.cgrid label{font-weight:700}
 </style>
 <section id="p-add" hidden><div class="wrap">
 <form class="form" id="aForm">
@@ -127,8 +138,8 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 </div>
 <label>Currency<select id="aCur"></select></label>
 <div class="rt">
-<div class="rtile" id="rtBuy"><b>Buying rate</b><span class="num" id="rvBuy">–</span><small id="rbBuy"></small></div>
-<div class="rtile" id="rtSell"><b>Selling rate</b><span class="num" id="rvSell">–</span><small id="rbSell"></small></div>
+<div class="rtile" id="rtBuy"><b>Buying rate</b><span class="num" id="rvBuy">–</span></div>
+<div class="rtile" id="rtSell"><b>Selling rate</b><span class="num" id="rvSell">–</span></div>
 </div>
 <div class="seg" role="group" aria-label="Enter by">
 <button type="button" id="mFx" aria-pressed="true">Foreign amount</button>
@@ -139,7 +150,12 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 <label>Rate<input id="aRate" type="number" inputmode="decimal" min="0" step="any"></label>
 <label>Total (MVR)<input id="aMvr" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" readonly></label>
 </div>
+<div class="prow" id="aProfRow" hidden>
+<label>Cost rate (BML sell)<input id="aCost" type="number" inputmode="decimal" min="0" step="any"></label>
+<div class="pbox"><b>Profit</b><span class="num" id="aProf">MVR 0.00</span></div>
+</div>
 <div class="calc"><div id="cLbl">Customer pays</div><div class="num" id="cVal">MVR 0.00</div></div>
+<div class="warn" id="aWarn" role="status"></div>
 <button type="submit" class="go big" id="aBtn">Save exchange</button>
 <div class="msg" id="aMsg" role="status"></div>
 </form>

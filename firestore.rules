@@ -1,0 +1,63 @@
+rules_version = '2';
+// Tech Rise Exchange — database security rules.
+// Each shop only reaches its own data. Tech Rise (admin) manages shops and
+// logins but cannot read a shop's rates or transactions.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'techrise.mv@gmail.com';
+    }
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function inShop(s) { return hasProfile() && me().shopId == s; }
+    function isOwner(s) { return inShop(s) && me().role == 'owner'; }
+    function active(s) {
+      return get(/databases/$(database)/documents/shops/$(s)).data.active == true;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (
+        request.auth.uid == uid || isAdmin() ||
+        (hasProfile() && me().role == 'owner' && resource.data.shopId == me().shopId));
+      allow create: if isAdmin() ||
+        (isOwner(request.resource.data.shopId) && active(request.resource.data.shopId)
+         && request.resource.data.role == 'staff');
+      allow update: if isAdmin();
+      allow delete: if isAdmin() ||
+        (isOwner(resource.data.shopId) && resource.data.role == 'staff');
+    }
+
+    match /shops/{s} {
+      allow read: if isAdmin() || inShop(s);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() ||
+        (isOwner(s) && active(s) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bmlDate']));
+
+      match /rates/{c} {
+        allow read: if inShop(s) && active(s);
+        allow write: if isOwner(s) && active(s);
+      }
+      match /bml/{c} {
+        allow read: if inShop(s) && active(s);
+        allow write: if isOwner(s) && active(s);
+      }
+      match /cash/{d} {
+        allow read: if inShop(s) && active(s);
+        allow write: if isOwner(s) && active(s);
+      }
+      match /tx/{id} {
+        allow read: if inShop(s) && active(s);
+        allow create: if inShop(s) && active(s) && request.resource.data.by == request.auth.uid;
+        allow delete: if isOwner(s) && active(s);
+        allow update: if false;
+      }
+    }
+  }
+}
