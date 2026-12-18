@@ -61,12 +61,15 @@ onAuthStateChanged(auth, async u => {
 });
 
 /* ---------- tabs ---------- */
+let tabList = [], curTab = null;
 function tabs(list){
+  tabList = list.map(t => t[0]);
   $("nav").innerHTML = list.map(([id, t]) => `<button role="tab" data-t="${id}">${t}</button>`).join("");
   $("nav").onclick = e => { const b = e.target.closest("button"); if (b) open(b.dataset.t); };
   open(list[0][0]);
 }
 function open(t){
+  curTab = t;
   document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
   ["today","add","rates","reports","team","admin"].forEach(x => $("p-" + x).hidden = x !== t);
 }
@@ -316,3 +319,20 @@ $("adForm").addEventListener("submit", async e => {
   } catch (err) { say("adMsg", authErr(err), true); }
   $("adBtn").disabled = false;
 });
+
+/* swipe left / right to move between tabs */
+let sx = null, sy = 0;
+document.addEventListener("touchstart", e => {
+  const t = e.target;
+  if ($("vApp").hidden || tabList.length < 2 || t.closest(".scroll, input, textarea, select, nav")) { sx = null; return; }
+  sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+}, {passive: true});
+document.addEventListener("touchend", e => {
+  if (sx === null) return;
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
+  if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  const i = tabList.indexOf(curTab), j = dx < 0 ? i + 1 : i - 1;
+  if (j < 0 || j >= tabList.length) return;
+  open(tabList[j]); window.scrollTo(0, 0);
+  const b = document.querySelector(`#nav button[data-t="${tabList[j]}"]`); if (b) b.scrollIntoView({block: "nearest", inline: "center"});
+}, {passive: true});
