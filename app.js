@@ -53,7 +53,7 @@ onAuthStateChanged(auth, async u => {
       shop = s.data() || {};
       if (shop.active !== true) { note(shop.name || "Shop", "The service for this shop is paused. Please contact Tech Rise."); started = false; return; }
       $("shopName").textContent = shop.name || "Shop";
-      $("who").textContent = (me.name || u.email) + " · " + (role === "owner" ? "Owner" : "Staff");
+      $("who").textContent = role === "owner" ? "Owner" : "Staff · " + (me.name || u.email);
       fillBmlDate();
       if (!started) { started = true; startShop(); }
     }, () => note("Can't load", "Could not open the shop. Check the internet and try again.")));
