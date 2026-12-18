@@ -91,7 +91,7 @@ $("rList").innerHTML = '<div class="rrow h"><span>Currency</span><span>Buy (we p
   `<div class="rrow"><span><span class="code">${c}</span><small>${n}</small></span><span><input id="rb-${c}" type="number" inputmode="decimal" step="any" min="0" aria-label="${c} buy"><span class="bml" id="bb-${c}"></span></span><span><input id="rs-${c}" type="number" inputmode="decimal" step="any" min="0" aria-label="${c} sell"><span class="bml" id="bs-${c}"></span></span></div>`).join("");
 $("bList").innerHTML = '<div class="rrow h"><span>Currency</span><span>BML buy</span><span>BML sell</span></div>' + CUR.map(([c]) =>
   `<div class="rrow"><span class="code">${c}</span><input id="xb-${c}" type="number" inputmode="decimal" step="any" min="0" aria-label="${c} BML buy"><input id="xs-${c}" type="number" inputmode="decimal" step="any" min="0" aria-label="${c} BML sell"></div>`).join("");
-$("aCur").innerHTML = CUR.map(([c, n]) => `<option value="${c}"${c === "USD" ? " selected" : ""}>${c} · ${n}</option>`).join("");
+$("aCur").innerHTML = CUR.map(([c]) => `<option value="${c}"${c === "USD" ? " selected" : ""}>${c}</option>`).join("");
 $("bDay").value = today();
 
 const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
@@ -159,7 +159,7 @@ function setRate(){
   const c = $("aCur").value, r = rates[c] || {};
   $("rvBuy").textContent = r.buy != null ? fx(r.buy) : "–"; $("rvSell").textContent = r.sell != null ? fx(r.sell) : "–";
   $("rtBuy").classList.toggle("on", type === "buy"); $("rtSell").classList.toggle("on", type === "sell");
-  $("amtLbl").textContent = "Amount (" + c + ")";
+  $("amtLbl").textContent = "Amount (" + c + ")"; $("aCurName").textContent = (CUR.find(x => x[0] === c) || [, ""])[1];
   $("aRate").value = (type === "sell" ? r.sell : r.buy) ?? "";
   $("aCost").value = (bml[c] || {}).sell ?? ""; calc();
 }
@@ -167,8 +167,7 @@ function calc(){
   const r = parseFloat($("aRate").value) || 0, c = $("aCur").value; let a, m;
   if (mode === "fx") { a = parseFloat($("aAmt").value) || 0; m = Math.round(a * r * 100) / 100; $("aMvr").value = a && r ? m.toFixed(2) : ""; }
   else { m = parseFloat($("aMvr").value) || 0; a = r ? Math.round(m / r * 100) / 100 : 0; $("aAmt").value = m && r ? a.toFixed(2) : ""; }
-  if (type === "sell") { $("cLbl").textContent = "Customer pays MVR " + m2(m) + " and gets"; $("cVal").textContent = c + " " + m2(a); }
-  else { $("cLbl").textContent = "Customer gives " + c + " " + m2(a) + " and gets"; $("cVal").textContent = "MVR " + m2(m); }
+  $("cLbl").textContent = (type === "sell" ? "Sell " : "Buy ") + c + " " + m2(a) + " for"; $("cVal").textContent = "MVR " + m2(m);
   let w = "";
   if (cash && $("dDay").value === today() && a > 0) {
     const { h } = holdings();

@@ -133,10 +133,10 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 <section id="p-add" hidden><div class="wrap">
 <form class="form" id="aForm">
 <div class="seg" role="group" aria-label="Type">
-<button type="button" id="tySell" aria-pressed="true">Customer buys</button>
-<button type="button" id="tyBuy" aria-pressed="false">Customer sells</button>
+<button type="button" id="tyBuy" aria-pressed="false">Buy</button>
+<button type="button" id="tySell" aria-pressed="true">Sell</button>
 </div>
-<label>Currency<select id="aCur"></select></label>
+<div class="seg" style="align-items:center"><select id="aCur" aria-label="Currency"></select><span id="aCurName" style="font-weight:600;font-size:17px"></span></div>
 <div class="rt" hidden><div id="rtBuy"><span id="rvBuy"></span></div><div id="rtSell"><span id="rvSell"></span></div></div>
 <div class="seg" role="group" aria-label="Enter by">
 <button type="button" id="mFx" aria-pressed="true">Foreign amount</button>
@@ -151,7 +151,7 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 <input id="aCost" type="hidden">
 <div class="pbox"><b>Profit</b><span class="num" id="aProf">MVR 0.00</span></div>
 </div>
-<div class="calc"><div id="cLbl">Customer pays</div><div class="num" id="cVal">MVR 0.00</div></div>
+<div class="calc"><div id="cLbl"></div><div class="num" id="cVal">MVR 0.00</div></div>
 <div class="warn" id="aWarn" role="status"></div>
 <button type="submit" class="go big" id="aBtn">Save exchange</button>
 <div class="msg" id="aMsg" role="status"></div>
