@@ -124,7 +124,7 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .calc{background:var(--zone);border-radius:14px;padding:16px}
 .calc .num{font-size:30px;font-weight:700}
 .big{font-size:17px;min-height:52px}
-.prow{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.prow{display:grid;gap:8px}
 .pbox{border:2px solid var(--line);border-radius:12px;padding:8px 12px;display:grid}.pbox b{font-size:13px;color:var(--mut)}.pbox .num{font-size:22px;font-weight:700}
 .warn{color:var(--or);font-weight:600;font-size:15px;min-height:0}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
@@ -137,10 +137,7 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 <button type="button" id="tyBuy" aria-pressed="false">Customer sells</button>
 </div>
 <label>Currency<select id="aCur"></select></label>
-<div class="rt">
-<div class="rtile" id="rtBuy"><b>Buying rate</b><span class="num" id="rvBuy">–</span></div>
-<div class="rtile" id="rtSell"><b>Selling rate</b><span class="num" id="rvSell">–</span></div>
-</div>
+<div class="rt" hidden><div id="rtBuy"><span id="rvBuy"></span></div><div id="rtSell"><span id="rvSell"></span></div></div>
 <div class="seg" role="group" aria-label="Enter by">
 <button type="button" id="mFx" aria-pressed="true">Foreign amount</button>
 <button type="button" id="mMvr" aria-pressed="false">MVR amount</button>
@@ -151,7 +148,7 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 <label>Total (MVR)<input id="aMvr" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" readonly></label>
 </div>
 <div class="prow" id="aProfRow" hidden>
-<label>Cost rate (BML sell)<input id="aCost" type="number" inputmode="decimal" min="0" step="any"></label>
+<input id="aCost" type="hidden">
 <div class="pbox"><b>Profit</b><span class="num" id="aProf">MVR 0.00</span></div>
 </div>
 <div class="calc"><div id="cLbl">Customer pays</div><div class="num" id="cVal">MVR 0.00</div></div>

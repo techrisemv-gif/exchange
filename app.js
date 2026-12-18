@@ -161,7 +161,7 @@ function setRate(){
   $("rtBuy").classList.toggle("on", type === "buy"); $("rtSell").classList.toggle("on", type === "sell");
   $("amtLbl").textContent = "Amount (" + c + ")";
   $("aRate").value = (type === "sell" ? r.sell : r.buy) ?? "";
-  keep($("aCost"), (bml[c] || {}).sell); calc();
+  $("aCost").value = (bml[c] || {}).sell ?? ""; calc();
 }
 function calc(){
   const r = parseFloat($("aRate").value) || 0, c = $("aCur").value; let a, m;
