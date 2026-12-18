@@ -20,6 +20,7 @@ button,input,select{font:inherit;font-size:16px}
 button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);padding:0 14px;font-weight:600}
 button:disabled{opacity:.6}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--coi);outline-offset:2px}
+textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:10px 12px;width:100%;resize:vertical}
 input,select{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 .go{background:var(--co);color:#fff;border-color:var(--co)}
@@ -162,6 +163,8 @@ summary{font-weight:600;cursor:pointer;min-height:32px}
 <div id="rList"></div>
 <details><summary>Update Bank of Maldives rates</summary>
 <label style="margin:10px 0">Date of BML rates<input type="date" id="bDay"></label>
+<label style="margin:10px 0">Paste BML rates<textarea id="bPaste" rows="4" placeholder="USD 15 15.42&#10;EUR 15.9242 18.1083"></textarea></label>
+<div class="msg" id="bPasteMsg" role="status"></div>
 <div id="bList"></div>
 <button id="bSave" class="go" style="margin-top:12px;width:100%">Save BML rates</button>
 <div class="msg" id="bMsg" role="status"></div>

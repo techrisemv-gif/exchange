@@ -119,6 +119,20 @@ $("rSave").addEventListener("click", async () => {
   } catch { $("rUpd").textContent = "Could not save the rates."; }
   $("rSave").disabled = false;
 });
+/* paste a whole list of BML rates: each line "CODE buy sell" (spaces, tabs or / between) */
+function fillFromPaste(){
+  const codes = new Set(CUR.map(c => c[0])), found = [];
+  $("bPaste").value.split(/\r?\n/).forEach(line => {
+    const code = (line.toUpperCase().match(/\b[A-Z]{3}\b/g) || []).find(c => codes.has(c));
+    if (!code) return;
+    const nums = (line.slice(line.toUpperCase().indexOf(code) + 3).match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    if (nums.length < 2) return;
+    $("xb-" + code).value = nums[0]; $("xs-" + code).value = nums[1]; found.push(code);
+  });
+  say("bPasteMsg", found.length ? "Filled " + found.length + " currencies. Check them, then press Save BML rates." : "No rates found in the pasted text.", !found.length);
+}
+$("bPaste").addEventListener("input", fillFromPaste);
+
 $("bSave").addEventListener("click", async () => {
   $("bSave").disabled = true;
   try {
