@@ -23,7 +23,10 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 let me = null, role = null, shopId = null, shop = null, started = false;
-let rates = {}, bml = {}, txs = [], type = "sell", mode = "fx", unsubDay = null, unsubs = [];
+const BML0 = {USD:[15,15.42],AED:[3.76,4.5507],AUD:[9.5658,11.4554],CAD:[10.0777,12.2941],CHF:[17.1212,20.3968],CNH:[2.2262,2.3315],CNY:[2.2262,2.3315],DKK:[2.0581,2.5301],EUR:[15.9072,18.0909],GBP:[19.1676,22.6468],HKD:[1.8608,2.2632],IDR:[0.0008,0.0009],INR:[0.1627,0.1837],JPY:[0.091,0.1096],LKR:[0.0451,0.0503],MYR:[3.5226,3.7792],NOK:[1.4118,1.5619],NZD:[8.0168,8.6541],SAR:[3.6155,4.5192],SEK:[1.3805,1.4918],SGD:[11.5518,13.6083],THB:[0.4342,0.4767]};
+const BML0_DATE = "2026-12-20";
+const bml0 = () => Object.fromEntries(Object.entries(BML0).map(([c, [b, s]]) => [c, {buy:b, sell:s}]));
+let rates = {}, bml = bml0(), txs = [], type = "sell", mode = "fx", unsubDay = null, unsubs = [];
 
 /* ---------- sign in ---------- */
 $("loginForm").addEventListener("submit", async e => {
@@ -98,7 +101,7 @@ function startShop(){
     ? [["today","Today"],["add","Exchange"],["rates","Rates"],["reports","Reports"],["team","Team"]]
     : [["add","Exchange"],["today","Today"]]);
   unsubs.push(onSnapshot(collection(db, "shops", shopId, "rates"), s => { rates = {}; s.docs.forEach(d => rates[d.id] = d.data()); fillRates(); }));
-  unsubs.push(onSnapshot(collection(db, "shops", shopId, "bml"), s => { bml = {}; s.docs.forEach(d => bml[d.id] = d.data()); fillBml(); }));
+  unsubs.push(onSnapshot(collection(db, "shops", shopId, "bml"), s => { bml = bml0(); s.docs.forEach(d => bml[d.id] = {...(bml[d.id] || {}), ...d.data()}); fillBml(); }));
   if (role === "owner") { watchTeam(); $("cashBox").hidden = false; }
   watchDay();
 }
@@ -121,7 +124,7 @@ function fillRates(){
   setRate();
 }
 function fillBmlDate(){
-  $("bmlDate").textContent = shop && shop.bmlDate ? new Date(shop.bmlDate + "T00:00").toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"}) : "not added yet";
+  $("bmlDate").textContent = (shop && shop.bmlDate || BML0_DATE) ? new Date(((shop && shop.bmlDate) || BML0_DATE) + "T00:00").toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"}) : "not added yet";
   if (shop && shop.bmlDate) keep($("bDay"), shop.bmlDate);
 }
 function fillBml(){
@@ -175,8 +178,10 @@ const openBody = () => { const was = $("aBody").hidden; $("aBody").hidden = fals
 $("tySell").addEventListener("click", () => { setType("sell"); flash("tySell"); openBody(); }); $("tyBuy").addEventListener("click", () => { setType("buy"); flash("tyBuy"); openBody(); });
 $("mFx").addEventListener("click", () => setMode("fx"));
 document.querySelectorAll(".quick button").forEach(b => b.addEventListener("click", () => { $("aAmt").value = b.dataset.q; calc(); })); $("mMvr").addEventListener("click", () => setMode("mvr"));
-function lastRate(c, side, r){ try { const v = JSON.parse(localStorage.getItem("lr:" + c + ":" + side) || "null"); return v && v.ts > (r.ts || 0) ? v.rate : null; } catch { return null; } }
-function keepRate(c, side, rate){ try { localStorage.setItem("lr:" + c + ":" + side, JSON.stringify({ rate, ts: Date.now() })); } catch {} }
+function bankOf(c){ return bml[c] || (["USDT","SKRILL"].includes(c) ? bml.USD : null) || {}; }
+function sane(c, rate){ const bk = bankOf(c), ref = bk.sell || bk.buy; return rate > 0 && (!ref || (rate <= ref * 2 && rate >= ref / 2)); }
+function lastRate(c, side, r){ try { const v = JSON.parse(localStorage.getItem("lr:" + c + ":" + side) || "null"); return v && v.ts > (r.ts || 0) && sane(c, v.rate) ? v.rate : null; } catch { return null; } }
+function keepRate(c, side, rate){ if (!sane(c, rate)) return; try { localStorage.setItem("lr:" + c + ":" + side, JSON.stringify({ rate, ts: Date.now() })); } catch {} }
 function setRate(){
   const c = $("aCur").value, r = rates[c] || {};
   $("pTitle").textContent = (type === "buy" ? "Buying " : "Selling ") + c;
@@ -185,7 +190,7 @@ function setRate(){
   $("rtBuy").classList.toggle("on", type === "buy"); $("rtSell").classList.toggle("on", type === "sell");
   $("amtLbl").textContent = c; document.querySelectorAll(".cl").forEach(e => e.textContent = c);
   $("aRate").value = "";
-  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? r.buy ?? ""; if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? r.sell ?? ""; deal();
+  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? (sane(c, r.buy) ? r.buy : null) ?? bankOf(c).buy ?? ""; if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? (sane(c, r.sell) ? r.sell : null) ?? bankOf(c).sell ?? ""; deal();
 }
 function calc(){
   const r = parseFloat($("aRate").value) || 0, c = $("aCur").value; let a, m;
@@ -233,11 +238,21 @@ function deal(){
   if (cash && $("dDay").value === today()) { const { h } = holdings();
     if (hasB && payOf("buy") === "cash" && bm > h.MVR) w = "Only MVR " + m2(Math.max(0, h.MVR)) + " in hand";
     if (hasS && payOf("sell", "fx") === "cash" && sa > (h[c] || 0) + (hasB && payOf("buy", "fx") === "cash" ? ba : 0)) w = "Only " + c + " " + fx(Math.max(0, h[c])) + " in hand"; }
+  const rr = rates[c] || {}, bad = [];
+  const chk = (side, rate, id) => { const bk = bankOf(c); const ref = (side === "buy" ? rr.buy : rr.sell) || bk.sell || bk.buy || cost;
+    const off = ref > 0 && rate > 0 && (rate > ref * 2 || rate < ref / 2); $(id).classList.toggle("badr", !!off);
+    if (off) { let g = rate; while (g > ref * 2) g /= 10; while (g < ref / 2 && g > 0) g *= 10;
+      bad.push(side.toUpperCase() + " rate " + rate + " looks wrong" + (Math.abs(g - ref) < ref * 0.5 ? ". Did you mean " + (+g.toFixed(4)) + "?" : ".")); } };
+  if (br) chk("buy", br, "bRate"); else $("bRate").classList.remove("badr");
+  if (sr) chk("sell", sr, "sRate"); else $("sRate").classList.remove("badr");
+  if (bad.length) w = bad.join(" ");
   $("aWarn").textContent = w;
-  if ($("midProf")) { const show = role === "owner" && (hasB || hasS); $("midProf").hidden = !show;
+  $("aBtn").dataset.bad = bad.length ? "1" : "";
+  ["bMvr", "sMvr"].forEach(i => $(i).classList.toggle("long", $(i).value.length > 9));
+  if ($("midProf")) { const show = role === "owner" && (hasB || hasS) && !bad.length; $("midProf").hidden = !show;
     if (show) { $("midVal").textContent = (p < 0 ? "−" : p > 0 ? "+" : "") + m2(Math.abs(p)); $("midVal").className = p < 0 ? "outc" : p > 0 ? "pg" : ""; } }
   try { renderInHand(); } catch {}
-  return { ba, br, bm, sa, sr, sm, hasB, hasS, cost };
+  return { ba, br, bm, sa, sr, sm, hasB, hasS, cost, bad: bad.length > 0 };
 }
 for (const t of ["buy", "sell"]) { const [A, R] = SIDES[t];
   $(A).addEventListener("input", () => { commas($(A)); deal(); }); $(R).addEventListener("input", deal); }
@@ -254,6 +269,7 @@ document.querySelectorAll(".pay").forEach(g => g.addEventListener("click", e => 
 $("aForm").addEventListener("submit", async e => {
   e.preventDefault(); const d = deal(), cur = $("aCur").value;
   if (!d.hasB && !d.hasS) { say("aMsg", "Enter an amount and a rate.", true); return; }
+  if (d.bad) { say("aMsg", "Check the rate first.", true); return; }
   $("aBtn").disabled = true;
   try {
     const base = { date: today(), cur, by: me.uid, byName: me.name || "" }, now = Date.now(), msg = [];
