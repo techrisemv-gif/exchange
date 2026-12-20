@@ -8,6 +8,7 @@ const CUR = [["USD","US Dollar"],["USDT","Tether USDT"],["SKRILL","Skrill"],["AE
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const m2 = n => (+n || 0).toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
+const rt = n => { n = +n || 0; return n >= 1 ? n.toFixed(2) : String(+n.toPrecision(2)); };
 const fx = n => (+n || 0).toLocaleString("en-US", {maximumFractionDigits:4});
 const pad = n => String(n).padStart(2, "0");
 const ymd = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate());
@@ -130,7 +131,7 @@ function fillBmlDate(){
 }
 function fillBml(){
   CUR.forEach(([c]) => { const r = bml[c] || {};
-    $("bb-" + c).textContent = r.buy != null ? "BML " + fx(r.buy) : ""; $("bs-" + c).textContent = r.sell != null ? "BML " + fx(r.sell) : "";
+    $("bb-" + c).textContent = r.buy != null ? "BML " + rt(r.buy) : ""; $("bs-" + c).textContent = r.sell != null ? "BML " + rt(r.sell) : "";
     keep($("xb-" + c), r.buy); keep($("xs-" + c), r.sell); });
   setRate();
 }
@@ -186,12 +187,12 @@ function keepRate(c, side, rate){ if (!sane(c, rate)) return; try { localStorage
 function setRate(){
   const c = $("aCur").value, r = rates[c] || {};
   $("pTitle").textContent = (type === "buy" ? "Buying " : "Selling ") + c;
-  $("bsBuy").textContent = r.buy != null ? fx(r.buy) : "–"; $("bsSell").textContent = r.sell != null ? fx(r.sell) : "–";
-  $("rvBuy").textContent = r.buy != null ? fx(r.buy) : "–"; $("rvSell").textContent = r.sell != null ? fx(r.sell) : "–";
+  $("bsBuy").textContent = r.buy != null ? rt(r.buy) : "–"; $("bsSell").textContent = r.sell != null ? rt(r.sell) : "–";
+  $("rvBuy").textContent = r.buy != null ? rt(r.buy) : "–"; $("rvSell").textContent = r.sell != null ? rt(r.sell) : "–";
   $("rtBuy").classList.toggle("on", type === "buy"); $("rtSell").classList.toggle("on", type === "sell");
   $("amtLbl").textContent = c; document.querySelectorAll(".cl").forEach(e => e.textContent = c);
   $("aRate").value = "";
-  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? (sane(c, r.buy) ? r.buy : null) ?? (DEF_RATE[c] || bankOf(c)).buy ?? ""; if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? (sane(c, r.sell) ? r.sell : null) ?? (DEF_RATE[c] || bankOf(c)).sell ?? ""; deal();
+  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? (sane(c, r.buy) ? r.buy : null) ?? (v => v == null ? "" : rt(v))((DEF_RATE[c] || bankOf(c)).buy); if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? (sane(c, r.sell) ? r.sell : null) ?? (v => v == null ? "" : rt(v))((DEF_RATE[c] || bankOf(c)).sell); deal();
 }
 function calc(){
   const r = parseFloat($("aRate").value) || 0, c = $("aCur").value; let a, m;
@@ -396,7 +397,7 @@ function renderDay(){
   const sg = v => v < 0 ? "−" : "";
   const list = [...txs].sort((a, b) => b.ts - a.ts);
   $("dList").innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Type</th><th class="r">Amount</th><th class="r">Rate</th><th class="r">MVR</th>${role === "owner" ? '<th class="r">Profit</th>' : ""}<th class="r">Cash in hand</th><th>By</th><th></th></tr></thead><tbody>${list.map(x =>
-    `<tr><td>${new Date(x.ts).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}</td><td>${x.type === "sell" ? "Sold" : "Bought"}${x.payFx === "transfer" ? `<span class="tag">${esc(x.cur)} transfer</span>` : ""}${x.pay === "transfer" ? '<span class="tag">MVR transfer</span>' : ""}</td><td class="r"><span class="code">${esc(x.cur)}</span> ${fx(x.amt)}</td><td class="r">${fx(x.rate)}</td><td class="r ${x.type === "sell" ? "in" : "outc"}">${x.type === "sell" ? "+" : "−"}${m2(x.mvr)}</td>${role === "owner" ? `<td class="r ${(x.profit || 0) < 0 ? "outc" : (x.profit || 0) > 0 ? "pg" : ""}">${(x.profit || 0) > 0 ? "+" : ""}${m2(x.profit || 0)}</td>` : ""}<td class="r hand">${after[x.id] ? `${esc(after[x.id].c)} ${sg(after[x.id].f)}${fx(Math.abs(after[x.id].f))}<br>MVR ${sg(after[x.id].m)}${m2(Math.abs(after[x.id].m))}` : ""}</td><td>${esc(x.byName)}</td><td>${role === "owner" || x.by === me.uid ? `<button class="del" data-id="${esc(x.id)}">Delete</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing recorded.</div>';
+    `<tr><td>${new Date(x.ts).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}</td><td>${x.type === "sell" ? "Sold" : "Bought"}${x.payFx === "transfer" ? `<span class="tag">${esc(x.cur)} transfer</span>` : ""}${x.pay === "transfer" ? '<span class="tag">MVR transfer</span>' : ""}</td><td class="r"><span class="code">${esc(x.cur)}</span> ${fx(x.amt)}</td><td class="r">${rt(x.rate)}</td><td class="r ${x.type === "sell" ? "in" : "outc"}">${x.type === "sell" ? "+" : "−"}${m2(x.mvr)}</td>${role === "owner" ? `<td class="r ${(x.profit || 0) < 0 ? "outc" : (x.profit || 0) > 0 ? "pg" : ""}">${(x.profit || 0) > 0 ? "+" : ""}${m2(x.profit || 0)}</td>` : ""}<td class="r hand">${after[x.id] ? `${esc(after[x.id].c)} ${sg(after[x.id].f)}${fx(Math.abs(after[x.id].f))}<br>MVR ${sg(after[x.id].m)}${m2(Math.abs(after[x.id].m))}` : ""}</td><td>${esc(x.byName)}</td><td>${role === "owner" || x.by === me.uid ? `<button class="del" data-id="${esc(x.id)}">Delete</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing recorded.</div>';
 }
 $("dList").addEventListener("click", async e => {
   const b = e.target.closest(".del"); if (!b) return;
