@@ -1,6 +1,6 @@
 import { firebaseConfig, ADMIN_EMAIL } from "./config.js";
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail, updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, collection, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const CUR = [["USD","US Dollar"],["USDT","Tether USDT"],["SKRILL","Skrill"],["AED","UAE Dirham"],["AUD","Australian Dollar"],["CAD","Canadian Dollar"],["CHF","Swiss Franc"],["CNH","Offshore Chinese Renminbi"],["CNY","Yuan Renminbi"],["DKK","Danish Krone"],["EUR","Euro"],["GBP","Pound Sterling"],["HKD","Hong Kong Dollar"],["IDR","Indonesian Rupiah"],["INR","Indian Rupee"],["JPY","Japanese Yen"],["LKR","Sri Lankan Rupee"],["MYR","Malaysian Ringgit"],["NOK","Norwegian Krone"],["NZD","New Zealand Dollar"],["SAR","Saudi Riyal"],["SEK","Swedish Krona"],["SGD","Singapore Dollar"],["THB","Thai Baht"]];
@@ -45,6 +45,17 @@ $("bMenu").addEventListener("click", e => { e.stopPropagation(); menuSet($("menu
 document.addEventListener("click", e => { if (!e.target.closest(".mwrap")) menuSet(false); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") menuSet(false); });
 $("bHelp").addEventListener("click", () => { menuSet(false); document.querySelectorAll("#dHelp .own").forEach(li => li.hidden = role !== "owner"); $("dHelp").showModal(); });
+$("bPass").addEventListener("click", () => { menuSet(false); ["pwOld","pwNew","pwNew2"].forEach(i => $(i).value = ""); say("pwMsg", ""); $("dPass").showModal(); });
+$("pwForm").addEventListener("submit", async e => {
+  e.preventDefault(); const o = $("pwOld").value, n = $("pwNew").value, n2 = $("pwNew2").value;
+  if (n.length < 6) { say("pwMsg", "New password needs at least 6 characters.", true); return; }
+  if (n !== n2) { say("pwMsg", "The two new passwords don't match.", true); return; }
+  $("pwBtn").disabled = true;
+  try { const u = auth.currentUser; await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, o)); await updatePassword(u, n);
+    say("pwMsg", "Password changed."); setTimeout(() => $("dPass").close(), 1200); }
+  catch (err) { say("pwMsg", /wrong-password|invalid-credential/.test(err.code || "") ? "Current password is wrong." : "Could not change it. Try again.", true); }
+  $("pwBtn").disabled = false;
+});
 $("bAbout").addEventListener("click", () => { menuSet(false); $("abShop").textContent = $("shopName").textContent; $("dAbout").showModal(); }); $("nOut").addEventListener("click", out);
 
 onAuthStateChanged(auth, async u => {

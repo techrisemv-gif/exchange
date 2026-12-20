@@ -97,7 +97,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:24px 0}
 </style>
 <div id="vApp" hidden>
 <header><div class="wrap">
-<div class="htop"><div><h1 id="shopName">Shop</h1><p id="who"></p></div><div class="mwrap"><button class="mbtn" id="bMenu" aria-label="Menu" aria-expanded="false" aria-controls="menu">⋮</button><div class="menu" id="menu" hidden><button type="button" id="bHelp">How to use</button><button type="button" id="bAbout">About</button><button type="button" id="bOut">Sign out</button></div></div></div>
+<div class="htop"><div><h1 id="shopName">Shop</h1><p id="who"></p></div><div class="mwrap"><button class="mbtn" id="bMenu" aria-label="Menu" aria-expanded="false" aria-controls="menu">⋮</button><div class="menu" id="menu" hidden><button type="button" id="bHelp">How to use</button><button type="button" id="bPass">Change password</button><button type="button" id="bAbout">About</button><button type="button" id="bOut">Sign out</button></div></div></div>
 <nav role="tablist" id="nav"></nav>
 </div></header>
 
@@ -350,6 +350,13 @@ summary{font-weight:600;cursor:pointer;min-height:32px}
 <li class="own"><b>Team:</b> add a login for each staff member.</li>
 <li>Swipe left or right to move between pages.</li>
 </ul><form method="dialog"><button>OK</button></form></dialog>
+<dialog class="info" id="dPass"><h2>Change password</h2><form class="form" id="pwForm" method="dialog" style="text-align:left">
+<label>Current password<input id="pwOld" type="password" autocomplete="current-password" required></label>
+<label>New password<input id="pwNew" type="password" autocomplete="new-password" minlength="6" required></label>
+<label>New password again<input id="pwNew2" type="password" autocomplete="new-password" minlength="6" required></label>
+<button class="go" type="submit" id="pwBtn">Change password</button>
+<button type="button" onclick="this.closest('dialog').close()" style="background:transparent;border:0;color:var(--mut)">Cancel</button>
+<div class="msg" id="pwMsg" role="status"></div></form></dialog>
 <dialog class="info" id="dAbout"><h2>About</h2><p><b id="abShop">Exchange</b><br>Currency exchange app</p><p class="muted">Version 1.0<br>Made by Tech Rise, Maldives<br>Developer: Shazly Ali<br>techrise.mv@gmail.com</p><form method="dialog"><button>OK</button></form></dialog>
 
 </div>
