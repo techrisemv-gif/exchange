@@ -192,7 +192,7 @@ function setRate(){
   $("rtBuy").classList.toggle("on", type === "buy"); $("rtSell").classList.toggle("on", type === "sell");
   $("amtLbl").textContent = c; document.querySelectorAll(".cl").forEach(e => e.textContent = c);
   $("aRate").value = "";
-  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? (sane(c, r.buy) ? r.buy : null) ?? (v => v == null ? "" : rt(v))(bankOf(c).sell); if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? (sane(c, r.sell) ? r.sell : null) ?? ""; deal();
+  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? (v => v == null ? "" : rt(v))((bml[c] || {}).sell); if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? ""; deal();
 }
 function calc(){
   const r = parseFloat($("aRate").value) || 0, c = $("aCur").value; let a, m;
