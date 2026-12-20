@@ -3,7 +3,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, collection, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-const CUR = [["USD","US Dollar"],["AED","UAE Dirham"],["AUD","Australian Dollar"],["CAD","Canadian Dollar"],["CHF","Swiss Franc"],["CNH","Offshore Chinese Renminbi"],["CNY","Yuan Renminbi"],["DKK","Danish Krone"],["EUR","Euro"],["GBP","Pound Sterling"],["HKD","Hong Kong Dollar"],["IDR","Indonesian Rupiah"],["INR","Indian Rupee"],["JPY","Japanese Yen"],["LKR","Sri Lankan Rupee"],["MYR","Malaysian Ringgit"],["NOK","Norwegian Krone"],["NZD","New Zealand Dollar"],["SAR","Saudi Riyal"],["SEK","Swedish Krona"],["SGD","Singapore Dollar"],["THB","Thai Baht"]];
+const CUR = [["USD","US Dollar"],["USDT","Tether USDT"],["SKRILL","Skrill"],["AED","UAE Dirham"],["AUD","Australian Dollar"],["CAD","Canadian Dollar"],["CHF","Swiss Franc"],["CNH","Offshore Chinese Renminbi"],["CNY","Yuan Renminbi"],["DKK","Danish Krone"],["EUR","Euro"],["GBP","Pound Sterling"],["HKD","Hong Kong Dollar"],["IDR","Indonesian Rupiah"],["INR","Indian Rupee"],["JPY","Japanese Yen"],["LKR","Sri Lankan Rupee"],["MYR","Malaysian Ringgit"],["NOK","Norwegian Krone"],["NZD","New Zealand Dollar"],["SAR","Saudi Riyal"],["SEK","Swedish Krona"],["SGD","Singapore Dollar"],["THB","Thai Baht"]];
 
 const $ = i => document.getElementById(i);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -77,7 +77,7 @@ function tabs(list){
 function open(t){
   curTab = t;
   document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
-  ["today","add","rates","reports","team","admin"].forEach(x => $("p-" + x).hidden = x !== t);
+  ["today","add","rates","reports","team","admin"].forEach(x => $("p-" + x).hidden = x !== t); if (t === "reports") runRep();
 }
 
 /* ---------- shop ---------- */
@@ -88,7 +88,7 @@ function startShop(){
     : [["add","Exchange"],["today","Today"]]);
   unsubs.push(onSnapshot(collection(db, "shops", shopId, "rates"), s => { rates = {}; s.docs.forEach(d => rates[d.id] = d.data()); fillRates(); }));
   unsubs.push(onSnapshot(collection(db, "shops", shopId, "bml"), s => { bml = {}; s.docs.forEach(d => bml[d.id] = d.data()); fillBml(); }));
-  if (role === "owner") { watchTeam(); $("cashBox").hidden = false; $("aProfRow").hidden = false; }
+  if (role === "owner") { watchTeam(); $("cashBox").hidden = false; }
   watchDay();
 }
 
@@ -223,6 +223,8 @@ function deal(){
     if (hasB && payOf("buy") === "cash" && bm > h.MVR) w = "Only MVR " + m2(Math.max(0, h.MVR)) + " in hand";
     if (hasS && payOf("sell", "fx") === "cash" && sa > (h[c] || 0) + (hasB && payOf("buy", "fx") === "cash" ? ba : 0)) w = "Only " + c + " " + fx(Math.max(0, h[c])) + " in hand"; }
   $("aWarn").textContent = w;
+  if ($("midProf")) { const show = role === "owner" && (hasB || hasS); $("midProf").hidden = !show;
+    if (show) { $("midVal").textContent = (p < 0 ? "−" : p > 0 ? "+" : "") + m2(Math.abs(p)); $("midVal").className = p < 0 ? "outc" : p > 0 ? "pg" : ""; } }
   try { renderInHand(); } catch {}
   return { ba, br, bm, sa, sr, sm, hasB, hasS, cost };
 }
@@ -262,9 +264,21 @@ function sum(list){
     t.pr += x.profit || 0; b.pr += x.profit || 0; });
   return t;
 }
+function todayTop(t){
+  const { h } = holdings(), sg = v => v < 0 ? "−" : "";
+  const fxList = (suffix) => Object.keys(h).filter(k => k !== "MVR" && k !== "BANK" && (suffix ? k.endsWith("_T") : !k.endsWith("_T")) && h[k])
+    .map(k => `<div class="tl"><span>${esc(suffix ? k.slice(0, -2) : k)}</span><b>${sg(h[k])}${fx(Math.abs(h[k]))}</b></div>`).join("");
+  const side = typ => { const g = {}; let n = 0;
+    txs.filter(x => (x.type === "sell") === (typ === "sell")).forEach(x => { n++; const c = g[x.cur] || (g[x.cur] = { a: 0, c: 0, t: 0 }); c.a += x.amt; c[x.payFx === "transfer" ? "t" : "c"] += x.amt; });
+    const rows = Object.keys(g).map(k => `<div class="tl"><span>${esc(k)}</span><b>${fx(g[k].a)}</b></div><div class="sub">cash ${fx(g[k].c)} · transfer ${fx(g[k].t)}</div>`).join("");
+    return { n, rows: rows || '<div class="sub">None yet</div>' }; };
+  const B = side("buy"), S = side("sell");
+  return `<div class="kpi"><b>Bought · ${B.n}</b>${B.rows}</div>` +
+    `<div class="kpi"><b>Sold · ${S.n}</b>${S.rows}</div>`;
+}
 function kpis(t){
   const net = t.inn - t.out;
-  return (role === "owner" ? `<div class="kpi main wide"><b>Estimated profit</b><div class="num">MVR ${m2(t.pr)}</div></div>` : "") +
+  return (role === "owner" ? `<div class="kpi main wide"><b>Profit</b><div class="num">MVR ${m2(t.pr)}</div></div>` : "") +
     `<div class="kpi"><b>MVR received</b><div class="num in">${m2(t.inn)}</div></div>
      <div class="kpi"><b>MVR paid out</b><div class="num outc">${m2(t.out)}</div></div>
      <div class="kpi wide"><div><b>Exchanges</b><b>Net MVR ${net < 0 ? "−" : ""}${m2(Math.abs(net))}</b></div><div class="num">${t.n}</div></div>`;
@@ -282,7 +296,7 @@ function holdings(){
   const open = (cash && cash.open) || {}, h = {}, inn = {}, out = {};
   [...CASHCUR, "BANK"].forEach(k => { h[k] = +open[k] || 0; inn[k] = 0; out[k] = 0; });
   txs.forEach(x => {
-    const m = x.pay === "transfer" ? "BANK" : "MVR", f = x.payFx === "transfer" ? x.cur + "T" : x.cur;
+    const m = x.pay === "transfer" ? "BANK" : "MVR", f = x.payFx === "transfer" ? x.cur + "_T" : x.cur;
     [m, f].forEach(k => { if (!(k in h)) { h[k] = 0; inn[k] = 0; out[k] = 0; } });
     if (x.type === "sell") { out[f] += x.amt; inn[m] += x.mvr; } else { inn[f] += x.amt; out[m] += x.mvr; }
   });
@@ -293,13 +307,24 @@ function renderInHand(){
   if (!$("inHand")) return;
   const { h } = holdings(), c = $("aCur").value;
   const ba = nv("bAmt"), br = nv("bRate"), sa = nv("sAmt"), sr = nv("sRate");
-  let dF = 0, dM = 0;
-  if (ba > 0 && br > 0) { if (payOf("buy", "fx") === "cash") dF += ba; if (payOf("buy", "mvr") === "cash") dM -= Math.round(ba * br * 100) / 100; }
-  if (sa > 0 && sr > 0) { if (payOf("sell", "fx") === "cash") dF -= sa; if (payOf("sell", "mvr") === "cash") dM += Math.round(sa * sr * 100) / 100; }
-  const line = (d, f, now) => d ? `<span class="${d > 0 ? "in" : "outc"}">${d > 0 ? "+" : "−"}${f(Math.abs(d))} ${d > 0 ? "received" : "paid"}</span><span class="${d > 0 ? "in" : "outc"}">Now ${f(now + d)}</span>` : "";
-  const fxs = `In hand<b>${c} ${fx(h[c] || 0)}</b>` + line(dF, fx, h[c] || 0) + (h[c + "T"] ? `<span>+ ${fx(h[c + "T"])} transfer</span>` : "");
-  const mv = `In hand<b>MVR ${m2(h.MVR || 0)}</b>` + line(dM, m2, h.MVR || 0) + (h.BANK ? `<span>${h.BANK < 0 ? "−" : "+"} ${m2(Math.abs(h.BANK))} transfer</span>` : "");
-  $("inHand").innerHTML = `<div>${fxs}</div><div>${mv}</div>`;
+  const d = { fc: 0, ft: 0, mc: 0, mt: 0 };
+  if (ba > 0 && br > 0) { d[payOf("buy", "fx") === "cash" ? "fc" : "ft"] += ba; d[payOf("buy", "mvr") === "cash" ? "mc" : "mt"] -= Math.round(ba * br * 100) / 100; }
+  if (sa > 0 && sr > 0) { d[payOf("sell", "fx") === "cash" ? "fc" : "ft"] -= sa; d[payOf("sell", "mvr") === "cash" ? "mc" : "mt"] += Math.round(sa * sr * 100) / 100; }
+  const blk = (cur, how, bal, dd, f) => {
+    if (!bal && !dd && how === "transfer") return "";
+    let s = `<div class="ih">${cur} ${how}<b>${bal < 0 ? "−" : ""}${f(Math.abs(bal))}</b>`;
+    if (dd) s += `<span class="${dd > 0 ? "in" : "outc"}">${dd > 0 ? "+" : "−"}${f(Math.abs(dd))} ${how} ${dd > 0 ? "received" : "paid"}</span><span class="${dd > 0 ? "in" : "outc"}">Now ${bal + dd < 0 ? "−" : ""}${f(Math.abs(bal + dd))}</span>`;
+    return s + "</div>";
+  };
+  const tot = (cur, a, b, da, db, f) => { if (!b && !db) return ""; const t = a + b, dt = da + db;
+    return `<div class="ih tot">${cur} total<b>${t < 0 ? "−" : ""}${f(Math.abs(t))}</b>${dt ? `<span class="${dt > 0 ? "in" : "outc"}">Now ${t + dt < 0 ? "−" : ""}${f(Math.abs(t + dt))}</span>` : ""}</div>`; };
+  const left = blk(c, "cash", h[c] || 0, d.fc, fx) + blk(c, "transfer", h[c + "_T"] || 0, d.ft, fx) + tot(c, h[c] || 0, h[c + "_T"] || 0, d.fc, d.ft, fx);
+  const right = blk("MVR", "cash", h.MVR || 0, d.mc, m2) + blk("MVR", "transfer", h.BANK || 0, d.mt, m2) + tot("MVR", h.MVR || 0, h.BANK || 0, d.mc, d.mt, m2);
+  let mid = "";
+  if (role === "owner") { const tp = sum(txs).pr || 0, dp = parseFloat(($("aProf").textContent || "").replace(/[^\d.−-]/g, "").replace("−", "-")) || 0;
+    const cl = v => v < 0 ? "outc" : v > 0 ? "pg" : "";
+    mid = `<div class="ih pmid">${tp < 0 ? "Loss" : "Profit"} today<b class="${cl(tp)}">${tp < 0 ? "−" : ""}${m2(Math.abs(tp))}</b></div>`; }
+  $("inHand").innerHTML = `<div>${left}</div><div>${mid}</div><div>${right}</div>`;
 }
 function renderCash(){
   renderInHand();
@@ -308,7 +333,7 @@ function renderCash(){
   const keys = Object.keys(h).filter(k => k === "MVR" || k === "USD" || open[k] || inn[k] || out[k]);
   const f = k => k === "MVR" || k === "BANK" ? m2 : fx;
   $("dCash").innerHTML = `<table><thead><tr><th>Currency</th><th class="r">Opening</th><th class="r">In</th><th class="r">Out</th><th class="r">Now</th></tr></thead><tbody>${keys.map(k =>
-    `<tr><td class="code">${k === "BANK" ? "MVR transfer" : k === "MVR" ? "MVR cash" : k.endsWith("T") ? k.slice(0, -1) + " transfer" : k + " cash"}</td><td class="r">${f(k)(+open[k] || 0)}</td><td class="r in">${f(k)(inn[k])}</td><td class="r outc">${f(k)(out[k])}</td><td class="r code${h[k] < 0 ? " outc" : ""}">${h[k] < 0 ? "−" : ""}${f(k)(Math.abs(h[k]))}</td></tr>`).join("")}</tbody></table>`;
+    `<tr><td class="code">${k === "BANK" ? "MVR transfer" : k === "MVR" ? "MVR cash" : k.endsWith("_T") ? k.slice(0, -2) + " transfer" : k + " cash"}</td><td class="r">${f(k)(+open[k] || 0)}</td><td class="r in">${f(k)(inn[k])}</td><td class="r outc">${f(k)(out[k])}</td><td class="r code${h[k] < 0 ? " outc" : ""}">${h[k] < 0 ? "−" : ""}${f(k)(Math.abs(h[k]))}</td></tr>`).join("")}</tbody></table>`;
 }
 $("cList").innerHTML = CASHCUR.map(k => `<label>${k}<input id="c-${k}" type="number" inputmode="decimal" step="any" min="0"></label>`).join("");
 function fillCash(){ const o = (cash && cash.open) || {}; CASHCUR.forEach(k => keep($("c-" + k), o[k])); }
@@ -334,10 +359,16 @@ function watchDay(){
 function renderDay(){
   const d = $("dDay").value;
   $("dTitle").textContent = d === today() ? "Today" : new Date(d + "T00:00").toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"long", year:"numeric"});
-  const t = sum(txs); $("dKpis").innerHTML = kpis(t); $("dCur").innerHTML = curTable(t); renderCash(); calc();
+  const t = sum(txs); $("dKpis").innerHTML = todayTop(t); $("dCur").innerHTML = curTable(t); renderCash(); deal();
+  const run = {}, after = {}; { const op = (cash && cash.open) || {}; Object.keys(op).forEach(k => run[k] = +op[k] || 0);
+    [...txs].sort((a, b) => a.ts - b.ts).forEach(x => { const m = x.pay === "transfer" ? "BANK" : "MVR", f = x.payFx === "transfer" ? x.cur + "_T" : x.cur;
+      run[m] = run[m] || 0; run[f] = run[f] || 0;
+      if (x.type === "sell") { run[f] -= x.amt; run[m] += x.mvr; } else { run[f] += x.amt; run[m] -= x.mvr; }
+      after[x.id] = { c: x.cur, f: run[x.cur] || 0, m: run.MVR || 0 }; }); }
+  const sg = v => v < 0 ? "−" : "";
   const list = [...txs].sort((a, b) => b.ts - a.ts);
-  $("dList").innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Type</th><th class="r">Amount</th><th class="r">Rate</th><th class="r">MVR</th>${role === "owner" ? '<th class="r">Profit</th>' : ""}<th>By</th>${role === "owner" ? "<th></th>" : ""}</tr></thead><tbody>${list.map(x =>
-    `<tr><td>${new Date(x.ts).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}</td><td>${x.type === "sell" ? "Sold" : "Bought"}${x.payFx === "transfer" ? `<span class="tag">${esc(x.cur)} transfer</span>` : ""}${x.pay === "transfer" ? '<span class="tag">MVR transfer</span>' : ""}</td><td class="r"><span class="code">${esc(x.cur)}</span> ${fx(x.amt)}</td><td class="r">${fx(x.rate)}</td><td class="r ${x.type === "sell" ? "in" : "outc"}">${x.type === "sell" ? "+" : "−"}${m2(x.mvr)}</td>${role === "owner" ? `<td class="r ${(x.profit || 0) < 0 ? "outc" : (x.profit || 0) > 0 ? "pg" : ""}">${(x.profit || 0) > 0 ? "+" : ""}${m2(x.profit || 0)}</td>` : ""}<td>${esc(x.byName)}</td>${role === "owner" ? `<td><button class="del" data-id="${esc(x.id)}">Delete</button></td>` : ""}</tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing recorded.</div>';
+  $("dList").innerHTML = list.length ? `<table><thead><tr><th>Time</th><th>Type</th><th class="r">Amount</th><th class="r">Rate</th><th class="r">MVR</th>${role === "owner" ? '<th class="r">Profit</th>' : ""}<th class="r">Cash in hand</th><th>By</th><th></th></tr></thead><tbody>${list.map(x =>
+    `<tr><td>${new Date(x.ts).toLocaleTimeString("en-GB", {hour:"2-digit", minute:"2-digit"})}</td><td>${x.type === "sell" ? "Sold" : "Bought"}${x.payFx === "transfer" ? `<span class="tag">${esc(x.cur)} transfer</span>` : ""}${x.pay === "transfer" ? '<span class="tag">MVR transfer</span>' : ""}</td><td class="r"><span class="code">${esc(x.cur)}</span> ${fx(x.amt)}</td><td class="r">${fx(x.rate)}</td><td class="r ${x.type === "sell" ? "in" : "outc"}">${x.type === "sell" ? "+" : "−"}${m2(x.mvr)}</td>${role === "owner" ? `<td class="r ${(x.profit || 0) < 0 ? "outc" : (x.profit || 0) > 0 ? "pg" : ""}">${(x.profit || 0) > 0 ? "+" : ""}${m2(x.profit || 0)}</td>` : ""}<td class="r hand">${after[x.id] ? `${esc(after[x.id].c)} ${sg(after[x.id].f)}${fx(Math.abs(after[x.id].f))}<br>MVR ${sg(after[x.id].m)}${m2(Math.abs(after[x.id].m))}` : ""}</td><td>${esc(x.byName)}</td><td>${role === "owner" || x.by === me.uid ? `<button class="del" data-id="${esc(x.id)}">Delete</button>` : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing recorded.</div>';
 }
 $("dList").addEventListener("click", async e => {
   const b = e.target.closest(".del"); if (!b) return;
@@ -350,27 +381,35 @@ setInterval(() => { if ($("dDay").max !== today()) { const was = $("dDay").value
 const now = new Date();
 $("pMonth").value = now.getFullYear() + "-" + pad(now.getMonth() + 1);
 $("pYear").innerHTML = Array.from({length: 5}, (_, i) => now.getFullYear() - i).map(y => `<option>${y}</option>`).join("");
-$("pKind").addEventListener("change", () => { const y = $("pKind").value === "y"; $("pYear").hidden = !y; $("pMonth").hidden = y; });
-$("pShow").addEventListener("click", async () => {
-  const y = $("pKind").value === "y";
-  let from, to, title;
-  if (y) { const yr = $("pYear").value; from = yr + "-01-01"; to = yr + "-12-31"; title = yr; }
-  else { const [yr, mo] = $("pMonth").value.split("-").map(Number); if (!yr) return;
+$("pDay").value = today(); $("pDay").max = today();
+const pkSet = k => { $("pKind").value = k; document.querySelectorAll(".pk button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === k));
+  $("pDay").hidden = !(k === "d" || k === "w"); $("pMonth").hidden = k !== "m"; $("pYear").hidden = k !== "y"; runRep(); };
+document.querySelectorAll(".pk button").forEach(b => b.addEventListener("click", () => pkSet(b.dataset.k)));
+["pDay", "pMonth", "pYear"].forEach(i => $(i).addEventListener("change", () => runRep()));
+const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const fmtD = (d, o) => new Date(d + "T00:00").toLocaleDateString("en-GB", o);
+async function runRep(){
+  if (!shopId) return;
+  const k = $("pKind").value; let from, to, title, gk, lbl, gname;
+  if (k === "d") { from = to = $("pDay").value || today(); title = fmtD(from, {weekday:"long", day:"numeric", month:"long", year:"numeric"});
+    gk = x => pad(new Date(x.ts).getHours()) + ":00"; lbl = g => g; gname = "By hour"; }
+  else if (k === "w") { const d = new Date(($("pDay").value || today()) + "T00:00"), mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    from = iso(mon); to = iso(sun); title = "Week " + fmtD(from, {day:"numeric", month:"short"}) + " – " + fmtD(to, {day:"numeric", month:"short", year:"numeric"});
+    gk = x => x.date; lbl = g => fmtD(g, {weekday:"short", day:"numeric"}); gname = "By day"; }
+  else if (k === "m") { const [yr, mo] = ($("pMonth").value || today().slice(0, 7)).split("-").map(Number);
     from = yr + "-" + pad(mo) + "-01"; to = yr + "-" + pad(mo) + "-" + pad(new Date(yr, mo, 0).getDate());
-    title = new Date(yr, mo - 1, 1).toLocaleDateString("en-GB", {month:"long", year:"numeric"}); }
-  $("pShow").disabled = true; $("pBody").innerHTML = '<div class="empty">Loading…</div>';
+    title = new Date(yr, mo - 1, 1).toLocaleDateString("en-GB", {month:"long", year:"numeric"}); gk = x => x.date; lbl = g => fmtD(g, {day:"numeric", month:"short"}); gname = "By day"; }
+  else { const yr = $("pYear").value; from = yr + "-01-01"; to = yr + "-12-31"; title = yr; gk = x => x.date.slice(0, 7); lbl = g => fmtD(g + "-01", {month:"short"}); gname = "By month"; }
+  $("pBody").innerHTML = '<div class="empty">Loading…</div>';
   try {
     const s = await getDocs(query(collection(db, "shops", shopId, "tx"), where("date", ">=", from), where("date", "<=", to)));
-    const list = s.docs.map(d => d.data()), t = sum(list);
-    const groups = {};
-    list.forEach(x => { const k = y ? x.date.slice(0, 7) : x.date; const g = groups[k] || (groups[k] = {v:0, pr:0}); g.v += x.mvr; g.pr += x.profit || 0; });
-    const keys = Object.keys(groups).sort(), max = Math.max(1, ...keys.map(k => groups[k].v));
-    const lbl = k => y ? new Date(k + "-01T00:00").toLocaleDateString("en-GB", {month:"short"}) : new Date(k + "T00:00").toLocaleDateString("en-GB", {day:"numeric", month:"short"});
+    const list = s.docs.map(d => d.data()), t = sum(list), groups = {};
+    list.forEach(x => { const g = groups[gk(x)] || (groups[gk(x)] = {v:0, pr:0, n:0}); g.v += x.mvr; g.pr += x.profit || 0; g.n++; });
+    const keys = Object.keys(groups).sort(), max = Math.max(1, ...keys.map(g => groups[g].v));
     $("pBody").innerHTML = `<h3 style="margin-top:0">${esc(title)}</h3><div class="kpis">${kpis(t)}</div><h3>By currency</h3><div class="scroll">${curTable(t)}</div>
-      <h3>${y ? "By month" : "By day"} (MVR turnover)</h3>${keys.length ? keys.map(k => `<div class="brow"><span>${lbl(k)}</span><div class="bar" style="width:${Math.max(2, groups[k].v / max * 100)}%"></div><span class="r">${m2(groups[k].v)}</span></div>`).join("") : '<div class="empty">No exchanges.</div>'}`;
+      <h3>${gname}</h3>${keys.length ? keys.map(g => `<div class="brow"><span>${lbl(g)}</span><div class="bar" style="width:${Math.max(2, groups[g].v / max * 100)}%"></div><span class="r">${m2(groups[g].v)}${role === "owner" ? `<br><small class="${groups[g].pr < 0 ? "outc" : "pg"}">${groups[g].pr < 0 ? "−" : "+"}${m2(Math.abs(groups[g].pr))}</small>` : ""}</span></div>`).join("") : '<div class="empty">No exchanges.</div>'}`;
   } catch { $("pBody").innerHTML = '<div class="empty">Could not load the report.</div>'; }
-  $("pShow").disabled = false;
-});
+}
 
 /* team (owner) */
 function watchTeam(){
@@ -451,3 +490,6 @@ document.addEventListener("touchend", e => {
 }, {passive: true});
 
 $("dCash").addEventListener("click", () => { if ($("cashBox").hidden) return; $("cashBox").open = true; $("cashBox").scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $("c-MVR").focus(), 300); });
+
+const exDate = () => { $("aDate").textContent = new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }); };
+exDate(); setInterval(exDate, 60000);
