@@ -12,8 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1020,#e8ecfa);--mut:light-dark(#5a6378,#98a2bd);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dcf2,#252d48);--co:#1240e0;--coi:light-dark(#1240e0,#7d9bff);--or:light-dark(#c2500a,#f08a3c);--gr:light-dark(#0f7a4a,#4fd39a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1020,#e8ecfa);--mut:light-dark(#5a6378,#98a2bd);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dcf2,#252d48);--co:#1240e0;--coi:light-dark(#1240e0,#7d9bff);--or:light-dark(#c2500a,#f08a3c);--gr:light-dark(#0f7a4a,#4fd39a);--tab:light-dark(#cddcff,#1c2d63);--tabin:light-dark(#e9f0ff,#0e1736);--tabln:light-dark(#5f7fd6,#6d8cf0);--off:light-dark(#eef1f6,#141a2e)}
 *{box-sizing:border-box;min-width:0}
+.pg{color:var(--gr)!important;font-weight:700}
+#dCash{cursor:pointer}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num,.code{font-family:"Space Grotesk",system-ui,sans-serif}
 button,input,select{font:inherit;font-size:16px}
@@ -61,7 +63,22 @@ header{background:var(--co);color:#fff;padding:16px 0 0}
 .htop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 header h1{margin:0;font-size:clamp(26px,6vw,40px);line-height:1.05}
 header p{margin:4px 0 12px;opacity:.85;font-size:14px}
-.out{background:transparent;border-color:#ffffff66;color:#fff;font-size:14px;min-height:38px}
+.mwrap{position:relative}
+.mbtn{background:transparent;border:0;color:#fff;font-size:26px;line-height:1;min-height:44px;min-width:44px;padding:0;border-radius:50%}
+.mbtn:hover,.mbtn[aria-expanded=true]{background:#ffffff22}
+.menu{position:absolute;right:0;top:48px;background:#fff;border-radius:12px;box-shadow:0 8px 28px #0003;min-width:180px;padding:6px;z-index:20;display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{background:transparent;border:0;color:var(--ink);text-align:left;font-size:16px;font-weight:500;min-height:44px;padding:0 14px;border-radius:8px}
+.menu button:hover{background:var(--soft,#eef2ff)}
+#bOut{color:var(--or)}
+dialog.info{border:0;border-radius:16px;padding:22px;max-width:min(440px,92vw);color:var(--ink);box-shadow:0 12px 40px #0004}
+dialog.info::backdrop{background:#0006}
+dialog.info h2{margin:0 0 10px;font-size:20px}
+dialog.info ul{padding-left:20px;margin:0 0 14px;line-height:1.5}
+dialog.info li{margin-bottom:6px}
+dialog.info p{margin:0 0 10px;line-height:1.5}
+dialog.info .muted{color:var(--mut);font-size:14px}
+dialog.info form{margin:6px 0 0;text-align:right}
 nav{display:flex;gap:2px;overflow-x:auto}
 nav button{background:transparent;border:0;color:#fff;opacity:.8;border-radius:10px 10px 0 0;padding:0 11px;flex:none;font-size:15px}
 nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
@@ -69,16 +86,17 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:24px 0}
 </style>
 <div id="vApp" hidden>
 <header><div class="wrap">
-<div class="htop"><div><h1 id="shopName">Shop</h1><p id="who"></p></div><button class="out" id="bOut">Sign out</button></div>
+<div class="htop"><div><h1 id="shopName">Shop</h1><p id="who"></p></div><div class="mwrap"><button class="mbtn" id="bMenu" aria-label="Menu" aria-expanded="false" aria-controls="menu">⋮</button><div class="menu" id="menu" hidden><button type="button" id="bHelp">How to use</button><button type="button" id="bAbout">About</button><button type="button" id="bOut">Sign out</button></div></div></div>
 <nav role="tablist" id="nav"></nav>
 </div></header>
 
 <style>
 section{padding:16px 0 32px}
-.daybar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
-.daybar input,.daybar select{width:auto}
-.daybar h2{margin:0;font-size:22px;flex:1 1 10em}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.daybar{display:flex;gap:10px;align-items:center;flex-wrap:nowrap;justify-content:space-between;margin-bottom:14px}
+.daybar input,.daybar select{width:auto;flex:0 0 auto;min-height:40px;padding:4px 10px;font-size:15px}
+.daybar h2{margin:0;font-size:22px;flex:0 1 auto;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi.wide{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px}.kpi.wide .num{margin-top:0}
 .kpi{background:var(--zone);border-radius:14px;padding:14px}
 .kpi b{display:block;font-size:13px;color:var(--mut);font-weight:500}
 .kpi .num{font-size:clamp(22px,5vw,32px);font-weight:700;line-height:1.1;margin-top:4px}
@@ -100,7 +118,7 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 <div class="daybar"><h2 id="dTitle">Today</h2><input type="date" id="dDay" aria-label="Day"></div>
 <div class="kpis" id="dKpis"></div>
 <h3>Cash in hand</h3><div class="scroll" id="dCash"></div>
-<details id="cashBox" hidden><summary>Set opening cash</summary>
+<details id="cashBox" hidden><summary>✎ Edit opening cash</summary>
 <div class="cgrid" id="cList"></div>
 <button id="cSave" class="go" style="margin-top:12px;width:100%">Save opening cash</button>
 <div class="msg" id="cMsg" role="status"></div>
@@ -119,12 +137,78 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 .rtile .num{font-size:24px;font-weight:700}
 .rtile small{font-size:13px;color:var(--coi);font-weight:600}
 .rtile.on{border-color:var(--co);background:var(--zone)}
+.bs{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:4px;border:2px solid var(--line);border-radius:16px;background:var(--zone)}
+.bs[data-t]{border-color:var(--c);border-width:3px;background:var(--t);border-radius:16px 16px 0 0;border-bottom:0;margin-bottom:-14px}
+.bs[data-t=buy]{--c:light-dark(#0e8a52,#27c27f);--t:light-dark(#e3f7ec,#0d2a1d)}
+.bs[data-t=sell]{--c:light-dark(#1d4ed8,#6b93ff);--t:light-dark(#e6edff,#111d43)}
+.bs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:46px;justify-content:center;border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:14px}
+.bs button span{font-size:16px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.bs button b{font-size:26px}
+.bs button{position:relative}
+
+.panel .calc{background:transparent;padding:4px 2px}
+#tyBuy,.panel[data-t=buy]{--c:light-dark(#0e8a52,#27c27f);--t:light-dark(#e3f7ec,#0d2a1d);--f:light-dark(#ffffff,#081a12)}
+#tySell,.panel[data-t=sell]{--c:light-dark(#1d4ed8,#6b93ff);--t:light-dark(#e6edff,#111d43);--f:light-dark(#ffffff,#0a1230)}
+.bs button[aria-pressed=false]{background:transparent;border:0;color:var(--c)}
+.bs button[aria-pressed=true]{background:var(--c);border:0;color:light-dark(#fff,#06101f);border-radius:12px;box-shadow:0 3px 10px color-mix(in srgb,var(--c) 35%,transparent)}
+.bs button:active,.bs button.flash{filter:brightness(1.15);transform:scale(.98)}
+.panel{border:3px solid var(--c);border-radius:14px;padding:12px;background:var(--t)}
+.panel .ptitle{font-weight:800;color:var(--c);font-size:15px;text-transform:uppercase;letter-spacing:.05em}
+.panel .three input,.panel .three input[readonly],.panel .pbox{background:var(--f);border:2px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--ink)}
+.panel .go{background:var(--co);border-color:var(--co);color:#fff}
+.panel .go.done{background:light-dark(#0e8a52,#27c27f);border-color:light-dark(#0e8a52,#27c27f)}
+
+.panel{--c:var(--line);--t:transparent;--f:light-dark(#fff,#0b1020)}
+.bsx{display:grid;gap:0;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.side{padding:10px 12px;background:var(--t);transition:opacity .15s}
+.payrow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr);gap:8px;margin:4px 0 6px}
+.fld{position:relative;min-width:0;display:flex;flex-direction:column}
+.fld input,#bRate,#sRate{width:100%;min-height:50px;height:50px;position:relative;z-index:0}
+.side .three{align-items:end}
+.tabs{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:-2px;position:relative;z-index:1}
+.chip{height:22px;min-height:0;padding:0 6px;font-size:12px;font-weight:600;letter-spacing:0;border:0;background:transparent;color:var(--mut);opacity:.7;white-space:nowrap}
+.chip.on{opacity:1;font-weight:800;background:var(--c);color:light-dark(#fff,#06101f);border:2px solid var(--c);border-bottom:0;border-radius:8px 8px 0 0;padding:0 8px}
+.fld:has(.chip.on[data-pay=cash]) input{border-top-left-radius:0;border-color:var(--c)}
+.fld:has(.chip.on[data-pay=transfer]) input{border-top-right-radius:0;border-color:var(--c)}
+.payrow[hidden]{display:none}
+.side .hdr span{font-size:14px;font-weight:600;text-align:center}
+.pay{display:flex;border-radius:999px;border:2px solid color-mix(in srgb,var(--c) 55%,transparent);background:var(--f);overflow:hidden}
+.pay span{font-size:13px;color:var(--mut);margin-right:2px}
+.pay button{flex:1;min-height:32px;padding:0 2px;font-size:12px;font-weight:700;border:0;border-radius:999px;background:transparent;color:var(--c)}
+.pay button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:light-dark(#fff,#06101f)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--zone);color:var(--coi);margin-left:4px;vertical-align:1px}
+.inhand{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr);gap:8px;padding:8px 6px 8px 12px;background:light-dark(#fff,#0b1020);border-top:2px solid var(--line);border-bottom:2px solid var(--line);font-size:12px;color:var(--mut);line-height:1.35}
+.inhand>div{text-align:left}.inhand>div:last-child{grid-column:3}
+.inhand b{display:block;color:var(--ink);font-size:14px;white-space:nowrap}
+.inhand span{display:block;font-weight:700;font-size:11px;white-space:nowrap}
+.inhand>div:first-child{grid-column:1/3}
+.side+.side{border-top:2px solid var(--line)}
+.side[data-side=buy]{--c:light-dark(#0e8a52,#27c27f);--t:light-dark(#e3f7ec,#0d2a1d);--f:light-dark(#ffffff,#081a12)}
+.side[data-side=sell]{--c:light-dark(#1d4ed8,#6b93ff);--t:light-dark(#e6edff,#111d43);--f:light-dark(#ffffff,#0a1230)}
+.sh{font-weight:800;color:var(--c);letter-spacing:.08em;text-transform:uppercase;font-size:15px;margin-bottom:6px}
+.side .three{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr);gap:8px}
+.side .three label{font-size:14px;text-align:center}
+.side .three input{text-align:center;background:var(--f);border:2px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--ink);padding-left:6px;padding-right:6px;font-size:15px}
+.side .three input:focus{border-color:var(--c)}
+.bsx[data-t=buy] .side[data-side=sell],.bsx[data-t=sell] .side[data-side=buy]{opacity:.45}
+.bsx[data-t=buy]{border-color:light-dark(#0e8a52,#27c27f)}.bsx[data-t=sell]{border-color:light-dark(#1d4ed8,#6b93ff)}
+
+@keyframes flash{0%{transform:scale(.94);box-shadow:0 0 0 0 #1d4ed8aa}60%{transform:scale(1.03);box-shadow:0 0 0 10px #1d4ed800}100%{transform:scale(1)}}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.quick button{background:var(--zone);border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:17px;min-height:46px;border-radius:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two input[readonly]{background:var(--zone);font-weight:700}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.panel .three{grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr);gap:8px;align-items:end}
+.panel .three label{font-size:14px;text-align:center}
+.panel .three input{text-align:center}
+.three input{padding-left:8px;padding-right:6px;min-width:0;width:100%;font-size:15px}
 .three input[readonly]{background:var(--zone);font-weight:700}
 .calc{background:var(--zone);border-radius:14px;padding:16px}
 .calc .num{font-size:30px;font-weight:700}
 .big{font-size:17px;min-height:52px}
 .prow{display:grid;gap:8px}
+.panel .pbox{display:flex;justify-content:space-between;align-items:center}.panel .pbox b{font-size:15px;color:var(--ink)}
 .pbox{border:2px solid var(--line);border-radius:12px;padding:8px 12px;display:grid}.pbox b{font-size:13px;color:var(--mut)}.pbox .num{font-size:22px;font-weight:700}
 .warn{color:var(--or);font-weight:600;font-size:15px;min-height:0}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
@@ -132,20 +216,31 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 </style>
 <section id="p-add" hidden><div class="wrap">
 <form class="form" id="aForm">
-<div class="seg" role="group" aria-label="Type">
-<button type="button" id="tyBuy" aria-pressed="false">Buy</button>
-<button type="button" id="tySell" aria-pressed="true">Sell</button>
+<select id="aCur" aria-label="Currency" style="width:auto;max-width:100%"></select>
+<div class="bs" role="group" aria-label="Type" style="display:none">
+<button type="button" id="tyBuy" aria-pressed="false"><span>Buy</span><b id="bsBuy" hidden>–</b></button>
+<button type="button" id="tySell" aria-pressed="false"><span>Sell</span><b id="bsSell" hidden>–</b></button>
 </div>
-<div class="seg" style="align-items:center"><select id="aCur" aria-label="Currency"></select><span id="aCurName" style="font-weight:600;font-size:17px"></span></div>
 <div class="rt" hidden><div id="rtBuy"><span id="rvBuy"></span></div><div id="rtSell"><span id="rvSell"></span></div></div>
-<div class="seg" role="group" aria-label="Enter by">
+<div class="seg" role="group" aria-label="Enter by" style="display:none">
 <button type="button" id="mFx" aria-pressed="true">Foreign amount</button>
 <button type="button" id="mMvr" aria-pressed="false">MVR amount</button>
 </div>
-<div class="three">
-<label><span id="amtLbl">Amount (USD)</span><input id="aAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
-<label>Rate<input id="aRate" type="number" inputmode="decimal" min="0" step="any"></label>
-<label>Total (MVR)<input id="aMvr" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00" readonly></label>
+<div id="aBody" class="form panel">
+<div class="ptitle" id="pTitle" hidden></div>
+<div class="bsx" id="bsx">
+<div class="side" data-side="buy"><div class="sh">Buy</div><div class="three hdr"><span class="cl">USD</span><span>Rate</span><span>MVR</span></div>
+<div class="payrow" hidden><div class="pay" data-for="buy" data-k="fx"><button type="button" data-pay="cash" aria-pressed="true">Cash</button><button type="button" data-pay="transfer" aria-pressed="false">Transfer</button></div><span></span><div class="pay" data-for="buy" data-k="mvr"><button type="button" data-pay="cash" aria-pressed="true">Cash</button><button type="button" data-pay="transfer" aria-pressed="false">Transfer</button></div></div>
+<div class="three"><div class="fld"><div class="tabs" data-for="buy" data-k="fx"><button type="button" class="chip on" data-pay="cash">Cash</button><button type="button" class="chip" data-pay="transfer">Transfer</button></div><input id="bAmt" aria-label="Amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div><input id="bRate" aria-label="Rate" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"><div class="fld"><div class="tabs" data-for="buy" data-k="mvr"><button type="button" class="chip on" data-pay="cash">Cash</button><button type="button" class="chip" data-pay="transfer">Transfer</button></div><input id="bMvr" aria-label="MVR" type="text" placeholder="0.00" readonly tabindex="-1"></div></div></div>
+<div class="inhand" id="inHand"></div>
+<div class="side" data-side="sell"><div class="sh">Sell</div><div class="three hdr"><span class="cl">USD</span><span>Rate</span><span>MVR</span></div>
+<div class="payrow" hidden><div class="pay" data-for="sell" data-k="fx"><button type="button" data-pay="cash" aria-pressed="true">Cash</button><button type="button" data-pay="transfer" aria-pressed="false">Transfer</button></div><span></span><div class="pay" data-for="sell" data-k="mvr"><button type="button" data-pay="cash" aria-pressed="true">Cash</button><button type="button" data-pay="transfer" aria-pressed="false">Transfer</button></div></div>
+<div class="three"><div class="fld"><div class="tabs" data-for="sell" data-k="fx"><button type="button" class="chip on" data-pay="cash">Cash</button><button type="button" class="chip" data-pay="transfer">Transfer</button></div><input id="sAmt" aria-label="Amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div><input id="sRate" aria-label="Rate" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"><div class="fld"><div class="tabs" data-for="sell" data-k="mvr"><button type="button" class="chip on" data-pay="cash">Cash</button><button type="button" class="chip" data-pay="transfer">Transfer</button></div><input id="sMvr" aria-label="MVR" type="text" placeholder="0.00" readonly tabindex="-1"></div></div></div>
+</div>
+<div class="three" hidden>
+<label><span id="amtLbl">USD</span><input id="aAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></label>
+<label>Rate<input id="aRate" type="number" inputmode="decimal" min="0" step="any" placeholder="0.00"></label>
+<label>MVR<input id="aMvr" type="text" inputmode="decimal" placeholder="0.00" readonly></label>
 </div>
 <div class="prow" id="aProfRow" hidden>
 <input id="aCost" type="hidden">
@@ -153,7 +248,8 @@ td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 </div>
 <div class="calc"><div id="cLbl"></div><div class="num" id="cVal">MVR 0.00</div></div>
 <div class="warn" id="aWarn" role="status"></div>
-<button type="submit" class="go big" id="aBtn">Save exchange</button>
+<button type="submit" class="go big" id="aBtn">Confirm transaction</button>
+</div>
 <div class="msg" id="aMsg" role="status"></div>
 </form>
 </div></section>
@@ -229,6 +325,16 @@ summary{font-weight:600;cursor:pointer;min-height:32px}
 </div></section>
 
 <footer>by Tech Rise</footer>
+<dialog class="info" id="dHelp"><h2>How to use</h2><ul>
+<li><b>Exchange:</b> tap Buy or Sell, pick the currency and type the amount. The rate fills in and the MVR total shows. Tap Save exchange.</li>
+<li><b>Today:</b> see today's exchanges and cash in hand. Each morning, tap Edit opening cash.</li>
+<li class="own"><b>Rates:</b> set the shop's buy and sell rates. Paste the Bank of Maldives rates to update them.</li>
+<li class="own"><b>Reports:</b> see totals and profit by day and month.</li>
+<li class="own"><b>Team:</b> add a login for each staff member.</li>
+<li>Swipe left or right to move between pages.</li>
+</ul><form method="dialog"><button>OK</button></form></dialog>
+<dialog class="info" id="dAbout"><h2>About</h2><p><b id="abShop">Exchange</b><br>Currency exchange app</p><p class="muted">Version 1.0<br>Made by Tech Rise, Maldives<br>Developer: Shazly Ali<br>techrise.mv@gmail.com</p><form method="dialog"><button>OK</button></form></dialog>
+
 </div>
 
 <script type="module" src="app.js"></script>
