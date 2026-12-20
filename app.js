@@ -24,6 +24,7 @@ const db = getFirestore(app);
 
 let me = null, role = null, shopId = null, shop = null, started = false;
 const BML0 = {USD:[15,15.42],AED:[3.76,4.5507],AUD:[9.5658,11.4554],CAD:[10.0777,12.2941],CHF:[17.1212,20.3968],CNH:[2.2262,2.3315],CNY:[2.2262,2.3315],DKK:[2.0581,2.5301],EUR:[15.9072,18.0909],GBP:[19.1676,22.6468],HKD:[1.8608,2.2632],IDR:[0.0008,0.0009],INR:[0.1627,0.1837],JPY:[0.091,0.1096],LKR:[0.0451,0.0503],MYR:[3.5226,3.7792],NOK:[1.4118,1.5619],NZD:[8.0168,8.6541],SAR:[3.6155,4.5192],SEK:[1.3805,1.4918],SGD:[11.5518,13.6083],THB:[0.4342,0.4767]};
+const DEF_RATE = {USD:{buy:15.42, sell:16.42}};
 const BML0_DATE = "2026-12-20";
 const bml0 = () => Object.fromEntries(Object.entries(BML0).map(([c, [b, s]]) => [c, {buy:b, sell:s}]));
 let rates = {}, bml = bml0(), txs = [], type = "sell", mode = "fx", unsubDay = null, unsubs = [];
@@ -190,7 +191,7 @@ function setRate(){
   $("rtBuy").classList.toggle("on", type === "buy"); $("rtSell").classList.toggle("on", type === "sell");
   $("amtLbl").textContent = c; document.querySelectorAll(".cl").forEach(e => e.textContent = c);
   $("aRate").value = "";
-  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? (sane(c, r.buy) ? r.buy : null) ?? bankOf(c).buy ?? ""; if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? (sane(c, r.sell) ? r.sell : null) ?? bankOf(c).sell ?? ""; deal();
+  $("aCost").value = (bml[c] || {}).sell ?? ""; const lb = lastRate(c, "buy", r), ls = lastRate(c, "sell", r); if (document.activeElement !== $("bRate")) $("bRate").value = lb ?? (sane(c, r.buy) ? r.buy : null) ?? (DEF_RATE[c] || bankOf(c)).buy ?? ""; if (document.activeElement !== $("sRate")) $("sRate").value = ls ?? (sane(c, r.sell) ? r.sell : null) ?? (DEF_RATE[c] || bankOf(c)).sell ?? ""; deal();
 }
 function calc(){
   const r = parseFloat($("aRate").value) || 0, c = $("aCur").value; let a, m;
@@ -239,12 +240,12 @@ function deal(){
     if (hasB && payOf("buy") === "cash" && bm > h.MVR) w = "Only MVR " + m2(Math.max(0, h.MVR)) + " in hand";
     if (hasS && payOf("sell", "fx") === "cash" && sa > (h[c] || 0) + (hasB && payOf("buy", "fx") === "cash" ? ba : 0)) w = "Only " + c + " " + fx(Math.max(0, h[c])) + " in hand"; }
   const rr = rates[c] || {}, bad = [];
-  const chk = (side, rate, id) => { const bk = bankOf(c); const ref = (side === "buy" ? rr.buy : rr.sell) || bk.sell || bk.buy || cost;
-    const off = ref > 0 && rate > 0 && (rate > ref * 2 || rate < ref / 2); $(id).classList.toggle("badr", !!off);
+  const chk = (side, rate, id) => { const bk = bankOf(c); const ref = bk.sell || bk.buy || cost;
+    const off = ref > 0 && rate > 0 && (rate > ref * 2 || rate < ref / 2); 
     if (off) { let g = rate; while (g > ref * 2) g /= 10; while (g < ref / 2 && g > 0) g *= 10;
       bad.push(side.toUpperCase() + " rate " + rate + " looks wrong" + (Math.abs(g - ref) < ref * 0.5 ? ". Did you mean " + (+g.toFixed(4)) + "?" : ".")); } };
-  if (br) chk("buy", br, "bRate"); else $("bRate").classList.remove("badr");
-  if (sr) chk("sell", sr, "sRate"); else $("sRate").classList.remove("badr");
+  if (br) chk("buy", br, "bRate");
+  if (sr) chk("sell", sr, "sRate");
   if (bad.length) w = bad.join(" ");
   $("aWarn").textContent = w;
   $("aBtn").dataset.bad = bad.length ? "1" : "";
